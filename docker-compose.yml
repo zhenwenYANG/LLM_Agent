@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  server:
+    build: .
+    image: llm_nlp:v1.0
+    container_name: llm_nlp_service
+    ports:
+      - "8033:8033"
+    networks:
+      - app-network
+    restart: always
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mysql_data: 
