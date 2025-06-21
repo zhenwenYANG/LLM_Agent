@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.NlpKnowledgeConfigMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.NlpKnowledgeConfig">
+        <id column="id" property="id" jdbcType="INTEGER"/>
+        <result column="knowledge" property="knowledge" jdbcType="VARCHAR" typeHandler="org.apache.ibatis.type.ObjectTypeHandler"/>
+        <result column="technology" property="technology" jdbcType="VARCHAR" typeHandler="org.apache.ibatis.type.ObjectTypeHandler"/>
+        <result column="key" property="key" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- 查询知识配置 -->
+    <select id="selectKnowledgeConfig" resultMap="BaseResultMap">
+        SELECT id, knowledge, technology, `key`
+        FROM nlp_knowledge_config
+        LIMIT 1
+    </select>
+
+</mapper> 
