@@ -1,0 +1,24 @@
+package com.llm.nlp.dto;
+
+import lombok.Data;
+import java.util.List;
+
+@Data
+public class ApiInfoWithDescriptionsDto {
+    
+    // API基本信息
+    private String apiName;
+    private String requestUrl;
+    private String requestMethod; // GET/POST
+    private String requestBody; // POST请求时的body数据(JSON格式)
+    
+    // 字段描述列表
+    private List<FieldDescriptionDto> fieldDescriptions;
+    
+    @Data
+    public static class FieldDescriptionDto {
+        private String fieldName; // 字段名称
+        private String fieldPath; // 字段路径(如: data.userInfo.userName)
+        private String fieldDescription; // 用户添加的字段描述
+    }
+} 

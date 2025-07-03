@@ -37,4 +37,8 @@ public class ApiResult<T> {
     public static <T> ApiResult<T> error(int code, String message) {
         return new ApiResult<>(code, null, message);
     }
+
+    public static <T> ApiResult<T> error(String message) {
+        return new ApiResult<>(500, null, message);
+    }
 } 
