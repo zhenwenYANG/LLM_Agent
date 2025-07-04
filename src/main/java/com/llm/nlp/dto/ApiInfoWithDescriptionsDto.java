@@ -11,6 +11,9 @@ public class ApiInfoWithDescriptionsDto {
     private String requestUrl;
     private String requestMethod; // GET/POST
     private String requestBody; // POST请求时的body数据(JSON格式)
+    private String user; // 所属用户
+    private String header; // 请求头字段(JSON格式)
+    private Long categoryId; // 所属目录ID（可选）
     
     // 字段描述列表
     private List<FieldDescriptionDto> fieldDescriptions;

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.ApiCategoryMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.ApiCategory">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="category_name" property="categoryName" jdbcType="VARCHAR"/>
+        <result column="parent_id" property="parentId" jdbcType="BIGINT"/>
+        <result column="sort_order" property="sortOrder" jdbcType="INTEGER"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, category_name, parent_id, sort_order, description, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.ApiCategory" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO nlp_api_category (category_name, parent_id, sort_order, description, create_time, update_time)
+        VALUES (#{categoryName}, #{parentId}, #{sortOrder}, #{description}, NOW(), NOW())
+    </insert>
+
+    <update id="updateById" parameterType="com.llm.nlp.entity.ApiCategory">
+        UPDATE nlp_api_category
+        SET category_name = #{categoryName},
+            parent_id = #{parentId},
+            sort_order = #{sortOrder},
+            description = #{description},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.Long">
+        DELETE FROM nlp_api_category WHERE id = #{id}
+    </delete>
+
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM nlp_api_category
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM nlp_api_category
+        ORDER BY sort_order ASC, create_time DESC
+    </select>
+
+    <select id="selectByParentId" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM nlp_api_category
+        WHERE parent_id = #{parentId}
+        ORDER BY sort_order ASC, create_time DESC
+    </select>
+
+    <select id="selectRootCategories" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM nlp_api_category
+        WHERE parent_id IS NULL
+        ORDER BY sort_order ASC, create_time DESC
+    </select>
+
+    <select id="countByParentId" parameterType="java.lang.Long" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM nlp_api_category WHERE parent_id = #{parentId}
+    </select>
+
+</mapper> 

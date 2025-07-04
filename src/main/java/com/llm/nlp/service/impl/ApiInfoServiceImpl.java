@@ -4,7 +4,9 @@ import com.llm.nlp.dto.ApiInfoDetailDto;
 import com.llm.nlp.dto.ApiInfoWithDescriptionsDto;
 import com.llm.nlp.entity.ApiFieldDescription;
 import com.llm.nlp.entity.ApiInfo;
+import com.llm.nlp.entity.ApiCategoryRelation;
 import com.llm.nlp.mapper.ApiInfoMapper;
+import com.llm.nlp.mapper.ApiCategoryRelationMapper;
 import com.llm.nlp.service.ApiFieldDescriptionService;
 import com.llm.nlp.service.ApiInfoService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,10 +24,27 @@ public class ApiInfoServiceImpl implements ApiInfoService {
     @Autowired
     private ApiFieldDescriptionService apiFieldDescriptionService;
     
+    @Autowired
+    private ApiCategoryRelationMapper categoryRelationMapper;
+    
     @Override
+    @Transactional
     public Long createApiInfo(ApiInfo apiInfo) {
         int result = apiInfoMapper.insert(apiInfo);
-        return result > 0 ? apiInfo.getId() : null;
+        if (result > 0) {
+            Long apiId = apiInfo.getId();
+            
+            // 如果传了目录ID，则绑定到目录
+            if (apiInfo.getCategoryId() != null) {
+                ApiCategoryRelation relation = new ApiCategoryRelation();
+                relation.setApiId(apiId);
+                relation.setCategoryId(apiInfo.getCategoryId());
+                categoryRelationMapper.insert(relation);
+            }
+            
+            return apiId;
+        }
+        return null;
     }
     
     @Override
@@ -45,6 +64,9 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         apiInfo.setRequestUrl(dto.getRequestUrl());
         apiInfo.setRequestMethod(dto.getRequestMethod());
         apiInfo.setRequestBody(dto.getRequestBody());
+        apiInfo.setUser(dto.getUser());
+        apiInfo.setHeader(dto.getHeader());
+        apiInfo.setCategoryId(dto.getCategoryId());
         
         int result = apiInfoMapper.insert(apiInfo);
         if (result <= 0) {
@@ -52,6 +74,14 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         }
         
         Long apiId = apiInfo.getId();
+        
+        // 1.5. 如果传了目录ID，则绑定到目录
+        if (dto.getCategoryId() != null) {
+            ApiCategoryRelation relation = new ApiCategoryRelation();
+            relation.setApiId(apiId);
+            relation.setCategoryId(dto.getCategoryId());
+            categoryRelationMapper.insert(relation);
+        }
         
         // 2. 创建字段描述信息
         List<ApiFieldDescription> createdFieldDescriptions = new ArrayList<>();
@@ -86,6 +116,9 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setRequestUrl(createdApiInfo.getRequestUrl());
         detailDto.setRequestMethod(createdApiInfo.getRequestMethod());
         detailDto.setRequestBody(createdApiInfo.getRequestBody());
+        detailDto.setUser(createdApiInfo.getUser());
+        detailDto.setHeader(createdApiInfo.getHeader());
+        detailDto.setCategoryId(createdApiInfo.getCategoryId());
         detailDto.setCreateTime(createdApiInfo.getCreateTime());
         detailDto.setUpdateTime(createdApiInfo.getUpdateTime());
         
@@ -139,6 +172,9 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setRequestUrl(apiInfo.getRequestUrl());
         detailDto.setRequestMethod(apiInfo.getRequestMethod());
         detailDto.setRequestBody(apiInfo.getRequestBody());
+        detailDto.setUser(apiInfo.getUser());
+        detailDto.setHeader(apiInfo.getHeader());
+        detailDto.setCategoryId(apiInfo.getCategoryId());
         detailDto.setCreateTime(apiInfo.getCreateTime());
         detailDto.setUpdateTime(apiInfo.getUpdateTime());
         

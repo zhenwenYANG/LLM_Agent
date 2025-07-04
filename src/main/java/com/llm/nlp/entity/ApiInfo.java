@@ -10,6 +10,12 @@ public class ApiInfo {
     private String requestUrl;
     private String requestMethod; // GET/POST
     private String requestBody; // POST请求时的body数据(JSON格式)
+    private String user; // 所属用户
+    private String header; // 请求头字段(JSON格式)
+    
+    // @Transient - 该字段不持久化到数据库，仅用于传输
+    private transient Long categoryId; // 所属目录ID（可选）
+    
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 } 
