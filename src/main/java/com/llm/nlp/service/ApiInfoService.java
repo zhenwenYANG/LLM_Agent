@@ -18,6 +18,11 @@ public interface ApiInfoService {
     ApiInfoDetailDto createApiInfoWithDescriptions(ApiInfoWithDescriptionsDto dto);
     
     /**
+     * 同时更新API信息和字段描述，并返回完整信息
+     */
+    ApiInfoDetailDto updateApiInfoWithDescriptions(Long id, ApiInfoWithDescriptionsDto dto);
+    
+    /**
      * 更新API信息
      */
     boolean updateApiInfo(ApiInfo apiInfo);

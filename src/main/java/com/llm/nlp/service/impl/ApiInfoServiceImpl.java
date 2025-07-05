@@ -145,6 +145,109 @@ public class ApiInfoServiceImpl implements ApiInfoService {
     }
     
     @Override
+    @Transactional
+    public ApiInfoDetailDto updateApiInfoWithDescriptions(Long id, ApiInfoWithDescriptionsDto dto) {
+        // 1. 检查API是否存在
+        ApiInfo existingApi = apiInfoMapper.selectById(id);
+        if (existingApi == null) {
+            throw new RuntimeException("API信息不存在，ID: " + id);
+        }
+        
+        // 2. 校验URL唯一性（如果URL有变更）
+        if (dto.getRequestUrl() != null && !dto.getRequestUrl().trim().isEmpty() 
+            && !dto.getRequestUrl().equals(existingApi.getRequestUrl())) {
+            ApiInfo urlCheckApi = apiInfoMapper.selectByRequestUrl(dto.getRequestUrl());
+            if (urlCheckApi != null && !urlCheckApi.getId().equals(id)) {
+                throw new RuntimeException("该URL已经存在，不能重复使用：" + dto.getRequestUrl());
+            }
+        }
+        
+        // 3. 更新API基本信息
+        ApiInfo apiInfo = new ApiInfo();
+        apiInfo.setId(id);
+        apiInfo.setApiName(dto.getApiName());
+        apiInfo.setRequestUrl(dto.getRequestUrl());
+        apiInfo.setRequestMethod(dto.getRequestMethod());
+        apiInfo.setRequestBody(dto.getRequestBody());
+        apiInfo.setUser(dto.getUser());
+        apiInfo.setHeader(dto.getHeader());
+        apiInfo.setCategoryId(dto.getCategoryId());
+        
+        int updateResult = apiInfoMapper.updateById(apiInfo);
+        if (updateResult <= 0) {
+            throw new RuntimeException("更新API信息失败");
+        }
+        
+        // 4. 处理目录关系
+        // 删除原有的目录关系
+        categoryRelationMapper.deleteByApiId(id);
+        // 如果传了新的目录ID，则重新绑定
+        if (dto.getCategoryId() != null) {
+            ApiCategoryRelation relation = new ApiCategoryRelation();
+            relation.setApiId(id);
+            relation.setCategoryId(dto.getCategoryId());
+            categoryRelationMapper.insert(relation);
+        }
+        
+        // 5. 更新字段描述信息（先删除再创建）
+        apiFieldDescriptionService.deleteFieldDescriptionsByApiId(id);
+        
+        List<ApiFieldDescription> createdFieldDescriptions = new ArrayList<>();
+        if (dto.getFieldDescriptions() != null && !dto.getFieldDescriptions().isEmpty()) {
+            List<ApiFieldDescription> fieldDescriptions = new ArrayList<>();
+            
+            for (ApiInfoWithDescriptionsDto.FieldDescriptionDto fieldDto : dto.getFieldDescriptions()) {
+                ApiFieldDescription fieldDescription = new ApiFieldDescription();
+                fieldDescription.setApiId(id);
+                fieldDescription.setFieldName(fieldDto.getFieldName());
+                fieldDescription.setFieldPath(fieldDto.getFieldPath());
+                fieldDescription.setFieldDescription(fieldDto.getFieldDescription());
+                fieldDescriptions.add(fieldDescription);
+            }
+            
+            boolean batchResult = apiFieldDescriptionService.batchCreateFieldDescriptions(fieldDescriptions);
+            if (!batchResult) {
+                throw new RuntimeException("更新字段描述失败");
+            }
+            
+            // 获取创建后的字段描述信息（包含ID和时间戳）
+            createdFieldDescriptions = apiFieldDescriptionService.getFieldDescriptionsByApiId(id);
+        }
+        
+        // 6. 重新查询API信息以获取更新时间等信息
+        ApiInfo updatedApiInfo = apiInfoMapper.selectById(id);
+        
+        // 7. 组装返回的详细信息
+        ApiInfoDetailDto detailDto = new ApiInfoDetailDto();
+        detailDto.setId(updatedApiInfo.getId());
+        detailDto.setApiName(updatedApiInfo.getApiName());
+        detailDto.setRequestUrl(updatedApiInfo.getRequestUrl());
+        detailDto.setRequestMethod(updatedApiInfo.getRequestMethod());
+        detailDto.setRequestBody(updatedApiInfo.getRequestBody());
+        detailDto.setUser(updatedApiInfo.getUser());
+        detailDto.setHeader(updatedApiInfo.getHeader());
+        detailDto.setCategoryId(updatedApiInfo.getCategoryId());
+        detailDto.setCreateTime(updatedApiInfo.getCreateTime());
+        detailDto.setUpdateTime(updatedApiInfo.getUpdateTime());
+        
+        // 8. 转换字段描述信息
+        List<ApiInfoDetailDto.FieldDescriptionDetailDto> fieldDetailDtos = new ArrayList<>();
+        for (ApiFieldDescription fieldDesc : createdFieldDescriptions) {
+            ApiInfoDetailDto.FieldDescriptionDetailDto fieldDetailDto = new ApiInfoDetailDto.FieldDescriptionDetailDto();
+            fieldDetailDto.setId(fieldDesc.getId());
+            fieldDetailDto.setFieldName(fieldDesc.getFieldName());
+            fieldDetailDto.setFieldPath(fieldDesc.getFieldPath());
+            fieldDetailDto.setFieldDescription(fieldDesc.getFieldDescription());
+            fieldDetailDto.setCreateTime(fieldDesc.getCreateTime());
+            fieldDetailDto.setUpdateTime(fieldDesc.getUpdateTime());
+            fieldDetailDtos.add(fieldDetailDto);
+        }
+        detailDto.setFieldDescriptions(fieldDetailDtos);
+        
+        return detailDto;
+    }
+    
+    @Override
     public boolean deleteApiInfo(Long id) {
         return apiInfoMapper.deleteById(id) > 0;
     }

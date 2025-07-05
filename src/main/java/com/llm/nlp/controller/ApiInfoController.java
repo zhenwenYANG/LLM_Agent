@@ -53,6 +53,25 @@ public class ApiInfoController {
     }
     
     /**
+     * 同时更新API信息和字段描述，并返回完整信息
+     */
+    @PutMapping("/{id}/updateApiAndDescription")
+    public ApiResult<ApiInfoDetailDto> updateApiInfoWithDescriptions(
+            @PathVariable Long id, 
+            @RequestBody ApiInfoWithDescriptionsDto dto) {
+        try {
+            ApiInfoDetailDto result = apiInfoService.updateApiInfoWithDescriptions(id, dto);
+            if (result != null) {
+                return ApiResult.success(result, "更新成功");
+            } else {
+                return ApiResult.error("更新失败");
+            }
+        } catch (Exception e) {
+            return ApiResult.error("更新异常: " + e.getMessage());
+        }
+    }
+    
+    /**
      * 更新API信息
      */
     @PutMapping("/{id}")
