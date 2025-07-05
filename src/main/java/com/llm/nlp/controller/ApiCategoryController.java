@@ -3,6 +3,7 @@ package com.llm.nlp.controller;
 import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.dto.ApiCategoryBindDto;
 import com.llm.nlp.dto.ApiCategoryTreeDto;
+import com.llm.nlp.dto.ApiCategoryTreeResponseDto;
 import com.llm.nlp.entity.ApiCategory;
 import com.llm.nlp.service.ApiCategoryService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -88,12 +89,12 @@ public class ApiCategoryController {
     }
     
     /**
-     * 获取目录树结构
+     * 获取目录树结构（包含未绑定API列表）
      */
     @GetMapping("/tree")
-    public ApiResult<List<ApiCategoryTreeDto>> getCategoryTree() {
+    public ApiResult<ApiCategoryTreeResponseDto> getCategoryTree() {
         try {
-            List<ApiCategoryTreeDto> tree = categoryService.getCategoryTree();
+            ApiCategoryTreeResponseDto tree = categoryService.getCategoryTree();
             return ApiResult.success(tree);
         } catch (Exception e) {
             return ApiResult.error("查询异常: " + e.getMessage());

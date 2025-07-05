@@ -64,4 +64,10 @@
         LIMIT 1
     </select>
 
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM nlp_api_category_relation
+        ORDER BY create_time DESC
+    </select>
+
 </mapper> 

@@ -2,6 +2,7 @@ package com.llm.nlp.service.impl;
 
 import com.llm.nlp.dto.ApiCategoryBindDto;
 import com.llm.nlp.dto.ApiCategoryTreeDto;
+import com.llm.nlp.dto.ApiCategoryTreeResponseDto;
 import com.llm.nlp.entity.ApiCategory;
 import com.llm.nlp.entity.ApiCategoryRelation;
 import com.llm.nlp.entity.ApiInfo;
@@ -75,12 +76,22 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
     }
     
     @Override
-    public List<ApiCategoryTreeDto> getCategoryTree() {
+    public ApiCategoryTreeResponseDto getCategoryTree() {
         // 1. 获取所有目录
         List<ApiCategory> allCategories = categoryMapper.selectAll();
         
         // 2. 构建目录树
-        return buildCategoryTree(allCategories, null);
+        List<ApiCategoryTreeDto> categoryTree = buildCategoryTree(allCategories, null);
+        
+        // 3. 获取未绑定的API列表
+        List<ApiCategoryTreeResponseDto.UnboundApiDto> unboundApis = getUnboundApisForResponse();
+        
+        // 4. 构建响应对象
+        ApiCategoryTreeResponseDto response = new ApiCategoryTreeResponseDto();
+        response.setCategoryTree(categoryTree);
+        response.setUnboundApis(unboundApis);
+        
+        return response;
     }
     
     private List<ApiCategoryTreeDto> buildCategoryTree(List<ApiCategory> allCategories, Long parentId) {
@@ -192,5 +203,33 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
         }
         
         return apiList;
+    }
+    
+    /**
+     * 获取未绑定到任何目录的API列表（用于响应）
+     */
+    private List<ApiCategoryTreeResponseDto.UnboundApiDto> getUnboundApisForResponse() {
+        // 1. 获取所有API
+        List<ApiInfo> allApis = apiInfoMapper.selectAll();
+        
+        // 2. 获取所有已绑定的API ID
+        List<ApiCategoryRelation> allRelations = relationMapper.selectAll();
+        List<Long> boundApiIds = allRelations.stream()
+                .map(ApiCategoryRelation::getApiId)
+                .distinct()
+                .collect(Collectors.toList());
+        
+        // 3. 筛选出未绑定的API
+        List<ApiCategoryTreeResponseDto.UnboundApiDto> unboundApis = new ArrayList<>();
+        for (ApiInfo apiInfo : allApis) {
+            if (!boundApiIds.contains(apiInfo.getId())) {
+                ApiCategoryTreeResponseDto.UnboundApiDto apiDto = new ApiCategoryTreeResponseDto.UnboundApiDto();
+                apiDto.setId(apiInfo.getId());
+                apiDto.setApiName(apiInfo.getApiName());
+                unboundApis.add(apiDto);
+            }
+        }
+        
+        return unboundApis;
     }
 } 

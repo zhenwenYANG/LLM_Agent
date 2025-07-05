@@ -2,6 +2,7 @@ package com.llm.nlp.service;
 
 import com.llm.nlp.dto.ApiCategoryBindDto;
 import com.llm.nlp.dto.ApiCategoryTreeDto;
+import com.llm.nlp.dto.ApiCategoryTreeResponseDto;
 import com.llm.nlp.entity.ApiCategory;
 
 import java.util.List;
@@ -34,9 +35,9 @@ public interface ApiCategoryService {
     List<ApiCategory> getAllCategories();
     
     /**
-     * 获取目录树结构
+     * 获取目录树结构（包含未绑定API列表）
      */
-    List<ApiCategoryTreeDto> getCategoryTree();
+    ApiCategoryTreeResponseDto getCategoryTree();
     
     /**
      * 获取指定目录的子目录

@@ -35,4 +35,7 @@ public interface ApiCategoryRelationMapper {
     
     // 查询API在指定目录中的关系
     ApiCategoryRelation selectByApiIdAndCategoryId(@Param("apiId") Long apiId, @Param("categoryId") Long categoryId);
+    
+    // 查询所有关系
+    List<ApiCategoryRelation> selectAll();
 } 
