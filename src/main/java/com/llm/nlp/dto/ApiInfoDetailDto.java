@@ -15,6 +15,7 @@ public class ApiInfoDetailDto {
     private String requestBody;
     private String user; // 所属用户
     private String header; // 请求头字段(JSON格式)
+    private String description; // API描述
     private Long categoryId; // 所属目录ID（可选）
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

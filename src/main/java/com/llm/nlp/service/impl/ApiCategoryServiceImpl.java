@@ -198,6 +198,7 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
                 ApiCategoryTreeDto.ApiSimpleDto apiDto = new ApiCategoryTreeDto.ApiSimpleDto();
                 apiDto.setId(apiInfo.getId());
                 apiDto.setApiName(apiInfo.getApiName());
+                apiDto.setRequestMethod(apiInfo.getRequestMethod()); // 添加请求方法
                 apiList.add(apiDto);
             }
         }
@@ -226,6 +227,7 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
                 ApiCategoryTreeResponseDto.UnboundApiDto apiDto = new ApiCategoryTreeResponseDto.UnboundApiDto();
                 apiDto.setId(apiInfo.getId());
                 apiDto.setApiName(apiInfo.getApiName());
+                apiDto.setRequestMethod(apiInfo.getRequestMethod()); // 添加请求方法
                 unboundApis.add(apiDto);
             }
         }

@@ -12,5 +12,6 @@ public class ApiCategoryTreeResponseDto {
     public static class UnboundApiDto {
         private Long id;
         private String apiName;
+        private String requestMethod; // 请求方法：GET/POST
     }
 } 
