@@ -43,17 +43,17 @@ public interface ApiInfoService {
     ApiInfoDetailDto getApiInfoDetailById(Long id);
     
     /**
-     * 获取所有API信息
+     * 获取所有API信息，支持可选的用户过滤
      */
-    List<ApiInfo> getAllApiInfo();
+    List<ApiInfo> getAllApiInfo(String user);
     
     /**
-     * 分页查询API信息
+     * 分页查询API信息，支持可选的用户过滤
      */
-    List<ApiInfo> getApiInfoByPage(int page, int size);
+    List<ApiInfo> getApiInfoByPage(int page, int size, String user);
     
     /**
-     * 获取总数
+     * 获取总数，支持可选的用户过滤
      */
-    int getTotalCount();
+    int getTotalCount(String user);
 } 

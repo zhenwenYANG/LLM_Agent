@@ -57,18 +57,33 @@
     <select id="selectAll" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM nlp_api_info
+        <where>
+            <if test="user != null and user != ''">
+                AND user = #{user}
+            </if>
+        </where>
         ORDER BY create_time DESC
     </select>
 
     <select id="selectByPage" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM nlp_api_info
+        <where>
+            <if test="user != null and user != ''">
+                AND user = #{user}
+            </if>
+        </where>
         ORDER BY create_time DESC
         LIMIT #{offset}, #{limit}
     </select>
 
     <select id="count" resultType="java.lang.Integer">
         SELECT COUNT(*) FROM nlp_api_info
+        <where>
+            <if test="user != null and user != ''">
+                AND user = #{user}
+            </if>
+        </where>
     </select>
 
 </mapper> 

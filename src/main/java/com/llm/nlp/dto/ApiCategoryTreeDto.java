@@ -11,6 +11,7 @@ public class ApiCategoryTreeDto {
     private Long parentId;
     private Integer sortOrder;
     private String description;
+    private String user; // 用户字段
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
     private List<ApiCategoryTreeDto> children; // 子目录

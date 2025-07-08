@@ -21,14 +21,14 @@ public interface ApiCategoryMapper {
     // 根据ID查询目录
     ApiCategory selectById(@Param("id") Long id);
     
-    // 查询所有目录
-    List<ApiCategory> selectAll();
+    // 查询所有目录，支持可选的用户过滤
+    List<ApiCategory> selectAll(@Param("user") String user);
     
-    // 根据父ID查询子目录
-    List<ApiCategory> selectByParentId(@Param("parentId") Long parentId);
+    // 根据父ID查询子目录，支持可选的用户过滤
+    List<ApiCategory> selectByParentId(@Param("parentId") Long parentId, @Param("user") String user);
     
-    // 查询根目录（parentId为null）
-    List<ApiCategory> selectRootCategories();
+    // 查询根目录（parentId为null），支持可选的用户过滤
+    List<ApiCategory> selectRootCategories(@Param("user") String user);
     
     // 检查目录是否有子目录
     int countByParentId(@Param("parentId") Long parentId);

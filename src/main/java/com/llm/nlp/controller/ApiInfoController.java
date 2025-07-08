@@ -128,9 +128,9 @@ public class ApiInfoController {
      * 获取所有API信息
      */
     @GetMapping
-    public ApiResult<List<ApiInfo>> getAllApiInfo() {
+    public ApiResult<List<ApiInfo>> getAllApiInfo(@RequestParam(required = false) String user) {
         try {
-            List<ApiInfo> list = apiInfoService.getAllApiInfo();
+            List<ApiInfo> list = apiInfoService.getAllApiInfo(user);
             return ApiResult.success(list);
         } catch (Exception e) {
             return ApiResult.error("查询异常: " + e.getMessage());
@@ -143,10 +143,11 @@ public class ApiInfoController {
     @GetMapping("/page")
     public ApiResult<Map<String, Object>> getApiInfoByPage(
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String user) {
         try {
-            List<ApiInfo> list = apiInfoService.getApiInfoByPage(page, size);
-            int total = apiInfoService.getTotalCount();
+            List<ApiInfo> list = apiInfoService.getApiInfoByPage(page, size, user);
+            int total = apiInfoService.getTotalCount(user);
             
             Map<String, Object> result = new HashMap<>();
             result.put("list", list);

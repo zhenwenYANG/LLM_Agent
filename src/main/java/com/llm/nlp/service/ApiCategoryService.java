@@ -30,19 +30,19 @@ public interface ApiCategoryService {
     ApiCategory getCategoryById(Long id);
     
     /**
-     * 获取所有目录（平铺列表）
+     * 获取所有目录（平铺列表），支持可选的用户过滤
      */
-    List<ApiCategory> getAllCategories();
+    List<ApiCategory> getAllCategories(String user);
     
     /**
-     * 获取目录树结构（包含未绑定API列表）
+     * 获取目录树结构（包含未绑定API列表），支持可选的用户过滤
      */
-    ApiCategoryTreeResponseDto getCategoryTree();
+    ApiCategoryTreeResponseDto getCategoryTree(String user);
     
     /**
-     * 获取指定目录的子目录
+     * 获取指定目录的子目录，支持可选的用户过滤
      */
-    List<ApiCategory> getChildCategories(Long parentId);
+    List<ApiCategory> getChildCategories(Long parentId, String user);
     
     /**
      * 绑定API到目录（如果已绑定其他目录会先解绑）
@@ -65,7 +65,7 @@ public interface ApiCategoryService {
     List<ApiCategory> getApiCategories(Long apiId);
     
     /**
-     * 获取目录下的API列表（只包含ID和名称）
+     * 获取目录下的API列表（只包含ID和名称），支持可选的用户过滤
      */
-    List<ApiCategoryTreeDto.ApiSimpleDto> getCategoryApis(Long categoryId);
+    List<ApiCategoryTreeDto.ApiSimpleDto> getCategoryApis(Long categoryId, String user);
 } 

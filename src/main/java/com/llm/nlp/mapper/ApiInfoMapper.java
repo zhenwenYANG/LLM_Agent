@@ -2,6 +2,7 @@ package com.llm.nlp.mapper;
 
 import com.llm.nlp.entity.ApiInfo;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 @Mapper
@@ -17,9 +18,12 @@ public interface ApiInfoMapper {
     
     ApiInfo selectByRequestUrl(String requestUrl);
     
-    List<ApiInfo> selectAll();
+    // 查询所有API，支持可选的用户过滤
+    List<ApiInfo> selectAll(@Param("user") String user);
     
-    List<ApiInfo> selectByPage(int offset, int limit);
+    // 分页查询API，支持可选的用户过滤
+    List<ApiInfo> selectByPage(@Param("offset") int offset, @Param("limit") int limit, @Param("user") String user);
     
-    int count();
+    // 统计API数量，支持可选的用户过滤
+    int count(@Param("user") String user);
 } 

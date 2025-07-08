@@ -301,18 +301,18 @@ public class ApiInfoServiceImpl implements ApiInfoService {
     }
     
     @Override
-    public List<ApiInfo> getAllApiInfo() {
-        return apiInfoMapper.selectAll();
+    public List<ApiInfo> getAllApiInfo(String user) {
+        return apiInfoMapper.selectAll(user);
     }
     
     @Override
-    public List<ApiInfo> getApiInfoByPage(int page, int size) {
+    public List<ApiInfo> getApiInfoByPage(int page, int size, String user) {
         int offset = (page - 1) * size;
-        return apiInfoMapper.selectByPage(offset, size);
+        return apiInfoMapper.selectByPage(offset, size, user);
     }
     
     @Override
-    public int getTotalCount() {
-        return apiInfoMapper.count();
+    public int getTotalCount(String user) {
+        return apiInfoMapper.count(user);
     }
 } 

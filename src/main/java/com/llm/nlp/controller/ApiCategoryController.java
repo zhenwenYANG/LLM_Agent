@@ -79,9 +79,9 @@ public class ApiCategoryController {
      * 获取所有目录（平铺列表）
      */
     @GetMapping("/list")
-    public ApiResult<List<ApiCategory>> getAllCategories() {
+    public ApiResult<List<ApiCategory>> getAllCategories(@RequestParam(required = false) String user) {
         try {
-            List<ApiCategory> categories = categoryService.getAllCategories();
+            List<ApiCategory> categories = categoryService.getAllCategories(user);
             return ApiResult.success(categories);
         } catch (Exception e) {
             return ApiResult.error("查询异常: " + e.getMessage());
@@ -92,9 +92,9 @@ public class ApiCategoryController {
      * 获取目录树结构（包含未绑定API列表）
      */
     @GetMapping("/tree")
-    public ApiResult<ApiCategoryTreeResponseDto> getCategoryTree() {
+    public ApiResult<ApiCategoryTreeResponseDto> getCategoryTree(@RequestParam(required = false) String user) {
         try {
-            ApiCategoryTreeResponseDto tree = categoryService.getCategoryTree();
+            ApiCategoryTreeResponseDto tree = categoryService.getCategoryTree(user);
             return ApiResult.success(tree);
         } catch (Exception e) {
             return ApiResult.error("查询异常: " + e.getMessage());
@@ -105,9 +105,9 @@ public class ApiCategoryController {
      * 获取指定目录的子目录
      */
     @GetMapping("/{parentId}/children")
-    public ApiResult<List<ApiCategory>> getChildCategories(@PathVariable Long parentId) {
+    public ApiResult<List<ApiCategory>> getChildCategories(@PathVariable Long parentId, @RequestParam(required = false) String user) {
         try {
-            List<ApiCategory> children = categoryService.getChildCategories(parentId);
+            List<ApiCategory> children = categoryService.getChildCategories(parentId, user);
             return ApiResult.success(children);
         } catch (Exception e) {
             return ApiResult.error("查询异常: " + e.getMessage());
@@ -170,9 +170,9 @@ public class ApiCategoryController {
      * 获取目录下的API列表（只包含ID和名称）
      */
     @GetMapping("/{categoryId}/apis")
-    public ApiResult<List<ApiCategoryTreeDto.ApiSimpleDto>> getCategoryApis(@PathVariable Long categoryId) {
+    public ApiResult<List<ApiCategoryTreeDto.ApiSimpleDto>> getCategoryApis(@PathVariable Long categoryId, @RequestParam(required = false) String user) {
         try {
-            List<ApiCategoryTreeDto.ApiSimpleDto> apis = categoryService.getCategoryApis(categoryId);
+            List<ApiCategoryTreeDto.ApiSimpleDto> apis = categoryService.getCategoryApis(categoryId, user);
             return ApiResult.success(apis);
         } catch (Exception e) {
             return ApiResult.error("查询异常: " + e.getMessage());

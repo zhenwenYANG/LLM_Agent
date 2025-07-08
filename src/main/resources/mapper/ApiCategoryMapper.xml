@@ -8,17 +8,18 @@
         <result column="parent_id" property="parentId" jdbcType="BIGINT"/>
         <result column="sort_order" property="sortOrder" jdbcType="INTEGER"/>
         <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="user" property="user" jdbcType="VARCHAR"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, category_name, parent_id, sort_order, description, create_time, update_time
+        id, category_name, parent_id, sort_order, description, user, create_time, update_time
     </sql>
 
     <insert id="insert" parameterType="com.llm.nlp.entity.ApiCategory" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO nlp_api_category (category_name, parent_id, sort_order, description, create_time, update_time)
-        VALUES (#{categoryName}, #{parentId}, #{sortOrder}, #{description}, NOW(), NOW())
+        INSERT INTO nlp_api_category (category_name, parent_id, sort_order, description, user, create_time, update_time)
+        VALUES (#{categoryName}, #{parentId}, #{sortOrder}, #{description}, #{user}, NOW(), NOW())
     </insert>
 
     <update id="updateById" parameterType="com.llm.nlp.entity.ApiCategory">
@@ -27,6 +28,7 @@
             parent_id = #{parentId},
             sort_order = #{sortOrder},
             description = #{description},
+            user = #{user},
             update_time = NOW()
         WHERE id = #{id}
     </update>
@@ -44,20 +46,40 @@
     <select id="selectAll" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM nlp_api_category
+        <where>
+            <if test="user != null and user != ''">
+                AND user = #{user}
+            </if>
+        </where>
         ORDER BY sort_order ASC, create_time DESC
     </select>
 
-    <select id="selectByParentId" parameterType="java.lang.Long" resultMap="BaseResultMap">
+    <select id="selectByParentId" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM nlp_api_category
-        WHERE parent_id = #{parentId}
+        <where>
+            <if test="parentId != null">
+                AND parent_id = #{parentId}
+            </if>
+            <if test="parentId == null">
+                AND parent_id IS NULL
+            </if>
+            <if test="user != null and user != ''">
+                AND user = #{user}
+            </if>
+        </where>
         ORDER BY sort_order ASC, create_time DESC
     </select>
 
     <select id="selectRootCategories" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM nlp_api_category
-        WHERE parent_id IS NULL
+        <where>
+            AND parent_id IS NULL
+            <if test="user != null and user != ''">
+                AND user = #{user}
+            </if>
+        </where>
         ORDER BY sort_order ASC, create_time DESC
     </select>
 

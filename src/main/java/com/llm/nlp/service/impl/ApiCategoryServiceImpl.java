@@ -57,7 +57,7 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
     }
     
     private void deleteChildCategories(Long parentId) {
-        List<ApiCategory> children = categoryMapper.selectByParentId(parentId);
+        List<ApiCategory> children = categoryMapper.selectByParentId(parentId, null);
         for (ApiCategory child : children) {
             deleteChildCategories(child.getId());
             relationMapper.deleteByCategoryId(child.getId());
@@ -71,20 +71,20 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
     }
     
     @Override
-    public List<ApiCategory> getAllCategories() {
-        return categoryMapper.selectAll();
+    public List<ApiCategory> getAllCategories(String user) {
+        return categoryMapper.selectAll(user);
     }
     
     @Override
-    public ApiCategoryTreeResponseDto getCategoryTree() {
-        // 1. 获取所有目录
-        List<ApiCategory> allCategories = categoryMapper.selectAll();
+    public ApiCategoryTreeResponseDto getCategoryTree(String user) {
+        // 1. 获取所有目录（根据user参数过滤）
+        List<ApiCategory> allCategories = categoryMapper.selectAll(user);
         
         // 2. 构建目录树
-        List<ApiCategoryTreeDto> categoryTree = buildCategoryTree(allCategories, null);
+        List<ApiCategoryTreeDto> categoryTree = buildCategoryTree(allCategories, null, user);
         
-        // 3. 获取未绑定的API列表
-        List<ApiCategoryTreeResponseDto.UnboundApiDto> unboundApis = getUnboundApisForResponse();
+        // 3. 获取未绑定的API列表（根据user参数过滤）
+        List<ApiCategoryTreeResponseDto.UnboundApiDto> unboundApis = getUnboundApisForResponse(user);
         
         // 4. 构建响应对象
         ApiCategoryTreeResponseDto response = new ApiCategoryTreeResponseDto();
@@ -94,7 +94,7 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
         return response;
     }
     
-    private List<ApiCategoryTreeDto> buildCategoryTree(List<ApiCategory> allCategories, Long parentId) {
+    private List<ApiCategoryTreeDto> buildCategoryTree(List<ApiCategory> allCategories, Long parentId, String user) {
         List<ApiCategoryTreeDto> treeNodes = new ArrayList<>();
         
         // 筛选出指定父级的目录
@@ -116,14 +116,15 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
             treeNode.setParentId(category.getParentId());
             treeNode.setSortOrder(category.getSortOrder());
             treeNode.setDescription(category.getDescription());
+            treeNode.setUser(category.getUser()); // 添加用户字段
             treeNode.setCreateTime(category.getCreateTime());
             treeNode.setUpdateTime(category.getUpdateTime());
             
             // 递归构建子目录
-            treeNode.setChildren(buildCategoryTree(allCategories, category.getId()));
+            treeNode.setChildren(buildCategoryTree(allCategories, category.getId(), user));
             
-            // 获取目录下的API列表
-            treeNode.setApis(getCategoryApis(category.getId()));
+            // 获取目录下的API列表（传入查询参数中的user）
+            treeNode.setApis(getCategoryApis(category.getId(), user));
             
             treeNodes.add(treeNode);
         }
@@ -132,8 +133,8 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
     }
     
     @Override
-    public List<ApiCategory> getChildCategories(Long parentId) {
-        return categoryMapper.selectByParentId(parentId);
+    public List<ApiCategory> getChildCategories(Long parentId, String user) {
+        return categoryMapper.selectByParentId(parentId, user);
     }
     
     @Override
@@ -188,18 +189,21 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
     }
     
     @Override
-    public List<ApiCategoryTreeDto.ApiSimpleDto> getCategoryApis(Long categoryId) {
+    public List<ApiCategoryTreeDto.ApiSimpleDto> getCategoryApis(Long categoryId, String user) {
         List<ApiCategoryRelation> relations = relationMapper.selectByCategoryId(categoryId);
         List<ApiCategoryTreeDto.ApiSimpleDto> apiList = new ArrayList<>();
         
         for (ApiCategoryRelation relation : relations) {
             ApiInfo apiInfo = apiInfoMapper.selectById(relation.getApiId());
             if (apiInfo != null) {
-                ApiCategoryTreeDto.ApiSimpleDto apiDto = new ApiCategoryTreeDto.ApiSimpleDto();
-                apiDto.setId(apiInfo.getId());
-                apiDto.setApiName(apiInfo.getApiName());
-                apiDto.setRequestMethod(apiInfo.getRequestMethod()); // 添加请求方法
-                apiList.add(apiDto);
+                // 如果指定了用户，只返回该用户的API
+                if (user == null || user.trim().isEmpty() || user.equals(apiInfo.getUser())) {
+                    ApiCategoryTreeDto.ApiSimpleDto apiDto = new ApiCategoryTreeDto.ApiSimpleDto();
+                    apiDto.setId(apiInfo.getId());
+                    apiDto.setApiName(apiInfo.getApiName());
+                    apiDto.setRequestMethod(apiInfo.getRequestMethod());
+                    apiList.add(apiDto);
+                }
             }
         }
         
@@ -207,11 +211,11 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
     }
     
     /**
-     * 获取未绑定到任何目录的API列表（用于响应）
+     * 获取未绑定到任何目录的API列表（用于响应），支持用户过滤
      */
-    private List<ApiCategoryTreeResponseDto.UnboundApiDto> getUnboundApisForResponse() {
-        // 1. 获取所有API
-        List<ApiInfo> allApis = apiInfoMapper.selectAll();
+    private List<ApiCategoryTreeResponseDto.UnboundApiDto> getUnboundApisForResponse(String user) {
+        // 1. 获取所有API（根据user参数过滤）
+        List<ApiInfo> allApis = apiInfoMapper.selectAll(user);
         
         // 2. 获取所有已绑定的API ID
         List<ApiCategoryRelation> allRelations = relationMapper.selectAll();
@@ -227,7 +231,7 @@ public class ApiCategoryServiceImpl implements ApiCategoryService {
                 ApiCategoryTreeResponseDto.UnboundApiDto apiDto = new ApiCategoryTreeResponseDto.UnboundApiDto();
                 apiDto.setId(apiInfo.getId());
                 apiDto.setApiName(apiInfo.getApiName());
-                apiDto.setRequestMethod(apiInfo.getRequestMethod()); // 添加请求方法
+                apiDto.setRequestMethod(apiInfo.getRequestMethod());
                 unboundApis.add(apiDto);
             }
         }
