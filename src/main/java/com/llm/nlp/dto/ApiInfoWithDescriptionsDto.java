@@ -16,8 +16,11 @@ public class ApiInfoWithDescriptionsDto {
     private String description; // API描述
     private Long categoryId; // 所属目录ID（可选）
     
-    // 字段描述列表
+    // 字段描述列表（返回参数描述）
     private List<FieldDescriptionDto> fieldDescriptions;
+    
+    // 参数描述列表（入参描述）
+    private List<FieldDescriptionDto> paramDescriptions;
     
     @Data
     public static class FieldDescriptionDto {

@@ -2,10 +2,16 @@ package com.llm.nlp.controller;
 
 import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.dto.UpdateFieldDescriptionsDto;
+import com.llm.nlp.dto.ApiAllDescriptionsDto;
 import com.llm.nlp.entity.ApiFieldDescription;
+import com.llm.nlp.entity.ApiParamDescription;
+import com.llm.nlp.entity.ApiInfo;
 import com.llm.nlp.service.ApiFieldDescriptionService;
+import com.llm.nlp.service.ApiParamDescriptionService;
+import com.llm.nlp.service.ApiInfoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -14,6 +20,12 @@ public class ApiFieldDescriptionController {
     
     @Autowired
     private ApiFieldDescriptionService apiFieldDescriptionService;
+    
+    @Autowired
+    private ApiParamDescriptionService apiParamDescriptionService;
+    
+    @Autowired
+    private ApiInfoService apiInfoService;
     
     /**
      * 创建字段描述
@@ -114,13 +126,61 @@ public class ApiFieldDescriptionController {
     }
     
     /**
-     * 根据API ID获取所有字段描述
+     * 根据API ID获取所有字段描述和参数描述
      */
     @GetMapping("/api/{apiId}")
-    public ApiResult<List<ApiFieldDescription>> getFieldDescriptionsByApiId(@PathVariable Long apiId) {
+    public ApiResult<ApiAllDescriptionsDto> getDescriptionsByApiId(@PathVariable Long apiId) {
         try {
-            List<ApiFieldDescription> list = apiFieldDescriptionService.getFieldDescriptionsByApiId(apiId);
-            return ApiResult.success(list);
+            // 获取API基本信息
+            ApiInfo apiInfo = apiInfoService.getApiInfoById(apiId);
+            if (apiInfo == null) {
+                return ApiResult.error("API不存在");
+            }
+            
+            // 获取字段描述（返回参数描述）
+            List<ApiFieldDescription> fieldDescriptions = apiFieldDescriptionService.getFieldDescriptionsByApiId(apiId);
+            
+            // 获取参数描述（入参描述）
+            List<ApiParamDescription> paramDescriptions = apiParamDescriptionService.getParamDescriptionsByApiId(apiId);
+            
+            // 组装返回数据
+            ApiAllDescriptionsDto result = new ApiAllDescriptionsDto();
+            result.setApiId(apiId);
+            result.setApiName(apiInfo.getApiName());
+            
+            // 转换字段描述
+            List<ApiAllDescriptionsDto.DescriptionDetailDto> fieldDetailDtos = new ArrayList<>();
+            if (fieldDescriptions != null) {
+                for (ApiFieldDescription fieldDesc : fieldDescriptions) {
+                    ApiAllDescriptionsDto.DescriptionDetailDto dto = new ApiAllDescriptionsDto.DescriptionDetailDto();
+                    dto.setId(fieldDesc.getId());
+                    dto.setFieldName(fieldDesc.getFieldName());
+                    dto.setFieldPath(fieldDesc.getFieldPath());
+                    dto.setFieldDescription(fieldDesc.getFieldDescription());
+                    dto.setCreateTime(fieldDesc.getCreateTime());
+                    dto.setUpdateTime(fieldDesc.getUpdateTime());
+                    fieldDetailDtos.add(dto);
+                }
+            }
+            result.setFieldDescriptions(fieldDetailDtos);
+            
+            // 转换参数描述
+            List<ApiAllDescriptionsDto.DescriptionDetailDto> paramDetailDtos = new ArrayList<>();
+            if (paramDescriptions != null) {
+                for (ApiParamDescription paramDesc : paramDescriptions) {
+                    ApiAllDescriptionsDto.DescriptionDetailDto dto = new ApiAllDescriptionsDto.DescriptionDetailDto();
+                    dto.setId(paramDesc.getId());
+                    dto.setFieldName(paramDesc.getFieldName());
+                    dto.setFieldPath(paramDesc.getFieldPath());
+                    dto.setFieldDescription(paramDesc.getFieldDescription());
+                    dto.setCreateTime(paramDesc.getCreateTime());
+                    dto.setUpdateTime(paramDesc.getUpdateTime());
+                    paramDetailDtos.add(dto);
+                }
+            }
+            result.setParamDescriptions(paramDetailDtos);
+            
+            return ApiResult.success(result);
         } catch (Exception e) {
             return ApiResult.error("查询异常: " + e.getMessage());
         }

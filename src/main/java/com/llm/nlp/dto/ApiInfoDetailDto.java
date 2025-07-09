@@ -20,8 +20,11 @@ public class ApiInfoDetailDto {
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
     
-    // 字段描述列表
+    // 字段描述列表（返回参数描述）
     private List<FieldDescriptionDetailDto> fieldDescriptions;
+    
+    // 参数描述列表（入参描述）
+    private List<FieldDescriptionDetailDto> paramDescriptions;
     
     @Data
     public static class FieldDescriptionDetailDto {

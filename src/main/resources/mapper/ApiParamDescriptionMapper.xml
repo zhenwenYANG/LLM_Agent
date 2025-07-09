@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.ApiParamDescriptionMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.ApiParamDescription">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="api_id" property="apiId" jdbcType="BIGINT"/>
+        <result column="field_name" property="fieldName" jdbcType="VARCHAR"/>
+        <result column="field_path" property="fieldPath" jdbcType="VARCHAR"/>
+        <result column="field_description" property="fieldDescription" jdbcType="LONGVARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, api_id, field_name, field_path, field_description, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.ApiParamDescription" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO nlp_api_param_description (api_id, field_name, field_path, field_description, create_time, update_time)
+        VALUES (#{apiId}, #{fieldName}, #{fieldPath}, #{fieldDescription}, NOW(), NOW())
+    </insert>
+
+    <update id="updateById" parameterType="com.llm.nlp.entity.ApiParamDescription">
+        UPDATE nlp_api_param_description
+        SET field_name = #{fieldName},
+            field_path = #{fieldPath},
+            field_description = #{fieldDescription},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.Long">
+        DELETE FROM nlp_api_param_description WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByApiId" parameterType="java.lang.Long">
+        DELETE FROM nlp_api_param_description WHERE api_id = #{apiId}
+    </delete>
+
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM nlp_api_param_description
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByApiId" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM nlp_api_param_description
+        WHERE api_id = #{apiId}
+        ORDER BY create_time ASC
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM nlp_api_param_description
+        ORDER BY create_time DESC
+    </select>
+
+</mapper> 

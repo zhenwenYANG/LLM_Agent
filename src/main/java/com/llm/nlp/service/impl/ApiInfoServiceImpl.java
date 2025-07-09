@@ -3,11 +3,13 @@ package com.llm.nlp.service.impl;
 import com.llm.nlp.dto.ApiInfoDetailDto;
 import com.llm.nlp.dto.ApiInfoWithDescriptionsDto;
 import com.llm.nlp.entity.ApiFieldDescription;
+import com.llm.nlp.entity.ApiParamDescription;
 import com.llm.nlp.entity.ApiInfo;
 import com.llm.nlp.entity.ApiCategoryRelation;
 import com.llm.nlp.mapper.ApiInfoMapper;
 import com.llm.nlp.mapper.ApiCategoryRelationMapper;
 import com.llm.nlp.service.ApiFieldDescriptionService;
+import com.llm.nlp.service.ApiParamDescriptionService;
 import com.llm.nlp.service.ApiInfoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,6 +25,9 @@ public class ApiInfoServiceImpl implements ApiInfoService {
     
     @Autowired
     private ApiFieldDescriptionService apiFieldDescriptionService;
+    
+    @Autowired
+    private ApiParamDescriptionService apiParamDescriptionService;
     
     @Autowired
     private ApiCategoryRelationMapper categoryRelationMapper;
@@ -83,7 +88,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
             categoryRelationMapper.insert(relation);
         }
         
-        // 2. 创建字段描述信息
+        // 2. 创建字段描述信息（返回参数描述）
         List<ApiFieldDescription> createdFieldDescriptions = new ArrayList<>();
         if (dto.getFieldDescriptions() != null && !dto.getFieldDescriptions().isEmpty()) {
             List<ApiFieldDescription> fieldDescriptions = new ArrayList<>();
@@ -106,6 +111,29 @@ public class ApiInfoServiceImpl implements ApiInfoService {
             createdFieldDescriptions = apiFieldDescriptionService.getFieldDescriptionsByApiId(apiId);
         }
         
+        // 2.5. 创建参数描述信息（入参描述）
+        List<ApiParamDescription> createdParamDescriptions = new ArrayList<>();
+        if (dto.getParamDescriptions() != null && !dto.getParamDescriptions().isEmpty()) {
+            List<ApiParamDescription> paramDescriptions = new ArrayList<>();
+            
+            for (ApiInfoWithDescriptionsDto.FieldDescriptionDto paramDto : dto.getParamDescriptions()) {
+                ApiParamDescription paramDescription = new ApiParamDescription();
+                paramDescription.setApiId(apiId);
+                paramDescription.setFieldName(paramDto.getFieldName());
+                paramDescription.setFieldPath(paramDto.getFieldPath());
+                paramDescription.setFieldDescription(paramDto.getFieldDescription());
+                paramDescriptions.add(paramDescription);
+            }
+            
+            boolean batchResult = apiParamDescriptionService.batchCreateParamDescriptions(paramDescriptions);
+            if (!batchResult) {
+                throw new RuntimeException("创建参数描述失败");
+            }
+            
+            // 获取创建后的参数描述信息（包含ID和时间戳）
+            createdParamDescriptions = apiParamDescriptionService.getParamDescriptionsByApiId(apiId);
+        }
+        
         // 3. 重新查询API信息以获取创建时间等信息
         ApiInfo createdApiInfo = apiInfoMapper.selectById(apiId);
         
@@ -122,7 +150,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setCreateTime(createdApiInfo.getCreateTime());
         detailDto.setUpdateTime(createdApiInfo.getUpdateTime());
         
-        // 5. 转换字段描述信息
+        // 5. 转换字段描述信息（返回参数描述）
         List<ApiInfoDetailDto.FieldDescriptionDetailDto> fieldDetailDtos = new ArrayList<>();
         for (ApiFieldDescription fieldDesc : createdFieldDescriptions) {
             ApiInfoDetailDto.FieldDescriptionDetailDto fieldDetailDto = new ApiInfoDetailDto.FieldDescriptionDetailDto();
@@ -135,6 +163,20 @@ public class ApiInfoServiceImpl implements ApiInfoService {
             fieldDetailDtos.add(fieldDetailDto);
         }
         detailDto.setFieldDescriptions(fieldDetailDtos);
+        
+        // 5.5. 转换参数描述信息（入参描述）
+        List<ApiInfoDetailDto.FieldDescriptionDetailDto> paramDetailDtos = new ArrayList<>();
+        for (ApiParamDescription paramDesc : createdParamDescriptions) {
+            ApiInfoDetailDto.FieldDescriptionDetailDto paramDetailDto = new ApiInfoDetailDto.FieldDescriptionDetailDto();
+            paramDetailDto.setId(paramDesc.getId());
+            paramDetailDto.setFieldName(paramDesc.getFieldName());
+            paramDetailDto.setFieldPath(paramDesc.getFieldPath());
+            paramDetailDto.setFieldDescription(paramDesc.getFieldDescription());
+            paramDetailDto.setCreateTime(paramDesc.getCreateTime());
+            paramDetailDto.setUpdateTime(paramDesc.getUpdateTime());
+            paramDetailDtos.add(paramDetailDto);
+        }
+        detailDto.setParamDescriptions(paramDetailDtos);
         
         return detailDto;
     }
@@ -189,7 +231,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
             categoryRelationMapper.insert(relation);
         }
         
-        // 5. 更新字段描述信息（先删除再创建）
+        // 5. 更新字段描述信息（先删除再创建）（返回参数描述）
         apiFieldDescriptionService.deleteFieldDescriptionsByApiId(id);
         
         List<ApiFieldDescription> createdFieldDescriptions = new ArrayList<>();
@@ -214,6 +256,31 @@ public class ApiInfoServiceImpl implements ApiInfoService {
             createdFieldDescriptions = apiFieldDescriptionService.getFieldDescriptionsByApiId(id);
         }
         
+        // 5.5. 更新参数描述信息（先删除再创建）（入参描述）
+        apiParamDescriptionService.deleteParamDescriptionsByApiId(id);
+        
+        List<ApiParamDescription> createdParamDescriptions = new ArrayList<>();
+        if (dto.getParamDescriptions() != null && !dto.getParamDescriptions().isEmpty()) {
+            List<ApiParamDescription> paramDescriptions = new ArrayList<>();
+            
+            for (ApiInfoWithDescriptionsDto.FieldDescriptionDto paramDto : dto.getParamDescriptions()) {
+                ApiParamDescription paramDescription = new ApiParamDescription();
+                paramDescription.setApiId(id);
+                paramDescription.setFieldName(paramDto.getFieldName());
+                paramDescription.setFieldPath(paramDto.getFieldPath());
+                paramDescription.setFieldDescription(paramDto.getFieldDescription());
+                paramDescriptions.add(paramDescription);
+            }
+            
+            boolean batchResult = apiParamDescriptionService.batchCreateParamDescriptions(paramDescriptions);
+            if (!batchResult) {
+                throw new RuntimeException("更新参数描述失败");
+            }
+            
+            // 获取创建后的参数描述信息（包含ID和时间戳）
+            createdParamDescriptions = apiParamDescriptionService.getParamDescriptionsByApiId(id);
+        }
+        
         // 6. 重新查询API信息以获取更新时间等信息
         ApiInfo updatedApiInfo = apiInfoMapper.selectById(id);
         
@@ -230,7 +297,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setCreateTime(updatedApiInfo.getCreateTime());
         detailDto.setUpdateTime(updatedApiInfo.getUpdateTime());
         
-        // 8. 转换字段描述信息
+        // 8. 转换字段描述信息（返回参数描述）
         List<ApiInfoDetailDto.FieldDescriptionDetailDto> fieldDetailDtos = new ArrayList<>();
         for (ApiFieldDescription fieldDesc : createdFieldDescriptions) {
             ApiInfoDetailDto.FieldDescriptionDetailDto fieldDetailDto = new ApiInfoDetailDto.FieldDescriptionDetailDto();
@@ -243,6 +310,20 @@ public class ApiInfoServiceImpl implements ApiInfoService {
             fieldDetailDtos.add(fieldDetailDto);
         }
         detailDto.setFieldDescriptions(fieldDetailDtos);
+        
+        // 8.5. 转换参数描述信息（入参描述）
+        List<ApiInfoDetailDto.FieldDescriptionDetailDto> paramDetailDtos = new ArrayList<>();
+        for (ApiParamDescription paramDesc : createdParamDescriptions) {
+            ApiInfoDetailDto.FieldDescriptionDetailDto paramDetailDto = new ApiInfoDetailDto.FieldDescriptionDetailDto();
+            paramDetailDto.setId(paramDesc.getId());
+            paramDetailDto.setFieldName(paramDesc.getFieldName());
+            paramDetailDto.setFieldPath(paramDesc.getFieldPath());
+            paramDetailDto.setFieldDescription(paramDesc.getFieldDescription());
+            paramDetailDto.setCreateTime(paramDesc.getCreateTime());
+            paramDetailDto.setUpdateTime(paramDesc.getUpdateTime());
+            paramDetailDtos.add(paramDetailDto);
+        }
+        detailDto.setParamDescriptions(paramDetailDtos);
         
         return detailDto;
     }
@@ -265,8 +346,11 @@ public class ApiInfoServiceImpl implements ApiInfoService {
             return null;
         }
         
-        // 2. 获取字段描述信息
+        // 2. 获取字段描述信息（返回参数描述）
         List<ApiFieldDescription> fieldDescriptions = apiFieldDescriptionService.getFieldDescriptionsByApiId(id);
+        
+        // 2.5. 获取参数描述信息（入参描述）
+        List<ApiParamDescription> paramDescriptions = apiParamDescriptionService.getParamDescriptionsByApiId(id);
         
         // 3. 组装详细信息
         ApiInfoDetailDto detailDto = new ApiInfoDetailDto();
@@ -281,7 +365,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setCreateTime(apiInfo.getCreateTime());
         detailDto.setUpdateTime(apiInfo.getUpdateTime());
         
-        // 4. 转换字段描述信息
+        // 4. 转换字段描述信息（返回参数描述）
         List<ApiInfoDetailDto.FieldDescriptionDetailDto> fieldDetailDtos = new ArrayList<>();
         if (fieldDescriptions != null) {
             for (ApiFieldDescription fieldDesc : fieldDescriptions) {
@@ -296,6 +380,22 @@ public class ApiInfoServiceImpl implements ApiInfoService {
             }
         }
         detailDto.setFieldDescriptions(fieldDetailDtos);
+        
+        // 4.5. 转换参数描述信息（入参描述）
+        List<ApiInfoDetailDto.FieldDescriptionDetailDto> paramDetailDtos = new ArrayList<>();
+        if (paramDescriptions != null) {
+            for (ApiParamDescription paramDesc : paramDescriptions) {
+                ApiInfoDetailDto.FieldDescriptionDetailDto paramDetailDto = new ApiInfoDetailDto.FieldDescriptionDetailDto();
+                paramDetailDto.setId(paramDesc.getId());
+                paramDetailDto.setFieldName(paramDesc.getFieldName());
+                paramDetailDto.setFieldPath(paramDesc.getFieldPath());
+                paramDetailDto.setFieldDescription(paramDesc.getFieldDescription());
+                paramDetailDto.setCreateTime(paramDesc.getCreateTime());
+                paramDetailDto.setUpdateTime(paramDesc.getUpdateTime());
+                paramDetailDtos.add(paramDetailDto);
+            }
+        }
+        detailDto.setParamDescriptions(paramDetailDtos);
         
         return detailDto;
     }
