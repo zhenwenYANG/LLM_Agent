@@ -13,5 +13,6 @@ public class ApiCategoryTreeResponseDto {
         private Long id;
         private String apiName;
         private String requestMethod; // 请求方法：GET/POST
+        private String description; // 描述
     }
 } 

@@ -26,14 +26,30 @@
 
     <update id="updateById" parameterType="com.llm.nlp.entity.ApiInfo">
         UPDATE nlp_api_info
-        SET api_name = #{apiName},
-            request_url = #{requestUrl},
-            request_method = #{requestMethod},
-            request_body = #{requestBody},
-            user = #{user},
-            header = #{header},
-            description = #{description},
+        <set>
+            <if test="apiName != null">
+                api_name = #{apiName},
+            </if>
+            <if test="requestUrl != null">
+                request_url = #{requestUrl},
+            </if>
+            <if test="requestMethod != null">
+                request_method = #{requestMethod},
+            </if>
+            <if test="requestBody != null">
+                request_body = #{requestBody},
+            </if>
+            <if test="user != null">
+                user = #{user},
+            </if>
+            <if test="header != null">
+                header = #{header},
+            </if>
+            <if test="description != null">
+                description = #{description},
+            </if>
             update_time = NOW()
+        </set>
         WHERE id = #{id}
     </update>
 

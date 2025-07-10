@@ -72,6 +72,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         apiInfo.setUser(dto.getUser());
         apiInfo.setHeader(dto.getHeader());
         apiInfo.setCategoryId(dto.getCategoryId());
+        apiInfo.setDescription(dto.getDescription());
         
         int result = apiInfoMapper.insert(apiInfo);
         if (result <= 0) {
@@ -137,6 +138,9 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         // 3. 重新查询API信息以获取创建时间等信息
         ApiInfo createdApiInfo = apiInfoMapper.selectById(apiId);
         
+        // 3.5. 查询API的目录关系以获取categoryId
+        Long categoryId = getApiCategoryId(apiId);
+        
         // 4. 组装返回的详细信息
         ApiInfoDetailDto detailDto = new ApiInfoDetailDto();
         detailDto.setId(createdApiInfo.getId());
@@ -146,7 +150,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setRequestBody(createdApiInfo.getRequestBody());
         detailDto.setUser(createdApiInfo.getUser());
         detailDto.setHeader(createdApiInfo.getHeader());
-        detailDto.setCategoryId(createdApiInfo.getCategoryId());
+        detailDto.setCategoryId(categoryId);
         detailDto.setCreateTime(createdApiInfo.getCreateTime());
         detailDto.setUpdateTime(createdApiInfo.getUpdateTime());
         
@@ -214,6 +218,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         apiInfo.setUser(dto.getUser());
         apiInfo.setHeader(dto.getHeader());
         apiInfo.setCategoryId(dto.getCategoryId());
+        apiInfo.setDescription(dto.getDescription());
         
         int updateResult = apiInfoMapper.updateById(apiInfo);
         if (updateResult <= 0) {
@@ -284,6 +289,9 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         // 6. 重新查询API信息以获取更新时间等信息
         ApiInfo updatedApiInfo = apiInfoMapper.selectById(id);
         
+        // 6.5. 查询API的目录关系以获取categoryId
+        Long categoryId = getApiCategoryId(id);
+        
         // 7. 组装返回的详细信息
         ApiInfoDetailDto detailDto = new ApiInfoDetailDto();
         detailDto.setId(updatedApiInfo.getId());
@@ -293,7 +301,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setRequestBody(updatedApiInfo.getRequestBody());
         detailDto.setUser(updatedApiInfo.getUser());
         detailDto.setHeader(updatedApiInfo.getHeader());
-        detailDto.setCategoryId(updatedApiInfo.getCategoryId());
+        detailDto.setCategoryId(categoryId);
         detailDto.setCreateTime(updatedApiInfo.getCreateTime());
         detailDto.setUpdateTime(updatedApiInfo.getUpdateTime());
         
@@ -352,6 +360,9 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         // 2.5. 获取参数描述信息（入参描述）
         List<ApiParamDescription> paramDescriptions = apiParamDescriptionService.getParamDescriptionsByApiId(id);
         
+        // 2.7. 查询API的目录关系以获取categoryId
+        Long categoryId = getApiCategoryId(id);
+        
         // 3. 组装详细信息
         ApiInfoDetailDto detailDto = new ApiInfoDetailDto();
         detailDto.setId(apiInfo.getId());
@@ -361,9 +372,10 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setRequestBody(apiInfo.getRequestBody());
         detailDto.setUser(apiInfo.getUser());
         detailDto.setHeader(apiInfo.getHeader());
-        detailDto.setCategoryId(apiInfo.getCategoryId());
+        detailDto.setCategoryId(categoryId);
         detailDto.setCreateTime(apiInfo.getCreateTime());
         detailDto.setUpdateTime(apiInfo.getUpdateTime());
+        detailDto.setDescription(apiInfo.getDescription());
         
         // 4. 转换字段描述信息（返回参数描述）
         List<ApiInfoDetailDto.FieldDescriptionDetailDto> fieldDetailDtos = new ArrayList<>();
@@ -414,5 +426,16 @@ public class ApiInfoServiceImpl implements ApiInfoService {
     @Override
     public int getTotalCount(String user) {
         return apiInfoMapper.count(user);
+    }
+    
+    /**
+     * 获取API的目录ID（通过关联表查询）
+     */
+    private Long getApiCategoryId(Long apiId) {
+        List<ApiCategoryRelation> relations = categoryRelationMapper.selectByApiId(apiId);
+        if (relations != null && !relations.isEmpty()) {
+            return relations.get(0).getCategoryId();
+        }
+        return null;
     }
 } 
