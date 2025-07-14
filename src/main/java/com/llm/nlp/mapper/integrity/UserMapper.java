@@ -10,7 +10,7 @@ public interface UserMapper {
     
     int insert(User user);
     
-    int updateById(User user);
+    int update(User user);
     
     int deleteById(Long id);
     
@@ -22,5 +22,7 @@ public interface UserMapper {
     
     List<User> selectByPage(@Param("offset") int offset, @Param("limit") int limit);
     
-        int count();
+    int count();
+    
+    List<User> selectByGroupId(Long groupId);
 } 

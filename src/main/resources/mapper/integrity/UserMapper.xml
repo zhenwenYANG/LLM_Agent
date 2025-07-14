@@ -10,43 +10,33 @@
         <result column="is_admin" property="isAdmin" jdbcType="INTEGER"/>
         <result column="email" property="email" jdbcType="VARCHAR"/>
         <result column="phone" property="phone" jdbcType="VARCHAR"/>
+        <result column="display_name" property="displayName" jdbcType="VARCHAR"/>
+
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, username, password, status, is_admin, email, phone, create_time, update_time
+        id, username, password, status, is_admin, email, phone, display_name, create_time, update_time
     </sql>
 
     <insert id="insert" parameterType="com.llm.nlp.entity.integrity.User" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO cs_user (username, password, status, is_admin, email, phone, create_time, update_time)
-        VALUES (#{username}, #{password}, #{status}, #{isAdmin}, #{email}, #{phone}, NOW(), NOW())
+        insert into cs_user (username, password, status, is_admin, email, phone, display_name)
+        values (#{username}, #{password}, #{status}, #{isAdmin}, #{email}, #{phone}, #{displayName})
     </insert>
 
-    <update id="updateById" parameterType="com.llm.nlp.entity.integrity.User">
-        UPDATE cs_user
+    <update id="update" parameterType="com.llm.nlp.entity.integrity.User">
+        update cs_user
         <set>
-            <if test="username != null">
-                username = #{username},
-            </if>
-            <if test="password != null">
-                password = #{password},
-            </if>
-            <if test="status != null">
-                status = #{status},
-            </if>
-            <if test="isAdmin != null">
-                is_admin = #{isAdmin},
-            </if>
-            <if test="email != null">
-                email = #{email},
-            </if>
-            <if test="phone != null">
-                phone = #{phone},
-            </if>
-            update_time = NOW()
+            <if test="username != null">username = #{username},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="isAdmin != null">is_admin = #{isAdmin},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="displayName != null">display_name = #{displayName},</if>
         </set>
-        WHERE id = #{id}
+        where id = #{id}
     </update>
 
     <delete id="deleteById" parameterType="java.lang.Long">
@@ -81,6 +71,24 @@
 
     <select id="count" resultType="java.lang.Integer">
         SELECT COUNT(*) FROM cs_user
+    </select>
+
+    <select id="selectByGroupId" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT 
+            u.id,
+            u.username,
+            u.password,
+            u.status,
+            u.is_admin,
+            u.email,
+            u.phone,
+            u.display_name,
+            u.create_time,
+            u.update_time
+        FROM cs_user u
+        INNER JOIN cs_user_group ug ON u.id = ug.user_id
+        WHERE ug.group_id = #{groupId}
+        ORDER BY u.create_time DESC
     </select>
 
 </mapper> 

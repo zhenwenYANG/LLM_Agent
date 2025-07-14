@@ -11,4 +11,7 @@ public class UserDto {
     private Integer isAdmin; // 是否为管理员(0-管理员、1-普通用户)
     private String email;
     private String phone;
+    private Long groupId; // 所属分组ID（通过关系表维护）
+    private String displayName;
+
 } 

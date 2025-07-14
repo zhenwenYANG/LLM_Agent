@@ -12,6 +12,7 @@ public class User {
     private Integer isAdmin; // 是否为管理员(0-管理员、1-普通用户)
     private String email;
     private String phone;
+    private String displayName;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 } 

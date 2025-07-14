@@ -3,11 +3,22 @@ package com.llm.nlp.controller.integrity;
 import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.dto.integrity.LoginDto;
 import com.llm.nlp.dto.integrity.UserDto;
+import com.llm.nlp.dto.integrity.UserWithGroupDto;
 import com.llm.nlp.entity.integrity.User;
 import com.llm.nlp.service.integrity.UserService;
+import com.llm.nlp.util.AESUtil;
+import com.llm.nlp.util.JwtUtil;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
+import org.casbin.casdoor.entity.CasdoorUser;
+import org.casbin.casdoor.service.CasdoorAuthService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,27 +26,44 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/integrity/user")
 public class UserController {
-    
+
+    private static final Logger logger = LoggerFactory.getLogger(UserController.class);
+
     @Autowired
     private UserService userService;
-    
+
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    @Resource
+    private CasdoorAuthService casdoorAuthService;
+
+    @Value("${casdoor.redirect-url}")
+    private String casdoorRedirectUrl;
+
     /**
      * 用户登录
      */
     @PostMapping("/login")
-    public ApiResult<User> login(@RequestBody LoginDto loginDto) {
+    public ApiResult<Map<String, Object>> login(@RequestBody LoginDto loginDto) {
         try {
-            User user = userService.login(loginDto);
-            // 返回时清除密码信息
-            user.setPassword(null);
-            return ApiResult.success(user, "登录成功");
+            UserWithGroupDto user = userService.login(loginDto);
+            // 生成token
+            String token = jwtUtil.generateToken(user.getUsername(), user.getId());
+
+            // 返回用户信息和token
+            Map<String, Object> result = new HashMap<>();
+            result.put("user", user);
+            result.put("token", token);
+
+            return ApiResult.success(result, "登录成功");
         } catch (Exception e) {
             return ApiResult.error(401, e.getMessage());
         }
     }
-    
+
     /**
-     * 创建用户
+     * 创建用户（包含分组绑定）
      */
     @PostMapping
     public ApiResult<Long> createUser(@RequestBody UserDto userDto) {
@@ -50,9 +78,9 @@ public class UserController {
             return ApiResult.error("创建异常: " + e.getMessage());
         }
     }
-    
+
     /**
-     * 更新用户
+     * 更新用户（包含分组绑定）
      */
     @PutMapping("/{id}")
     public ApiResult<Boolean> updateUser(@PathVariable Long id, @RequestBody UserDto userDto) {
@@ -63,7 +91,7 @@ public class UserController {
             return ApiResult.error("更新异常: " + e.getMessage());
         }
     }
-    
+
     /**
      * 删除用户
      */
@@ -76,7 +104,7 @@ public class UserController {
             return ApiResult.error("删除异常: " + e.getMessage());
         }
     }
-    
+
     /**
      * 根据ID获取用户
      */
@@ -95,7 +123,20 @@ public class UserController {
             return ApiResult.error("查询异常: " + e.getMessage());
         }
     }
-    
+
+    /**
+     * 根据ID获取用户及分组信息
+     */
+    @GetMapping("/{id}/detail")
+    public ApiResult<UserWithGroupDto> getUserWithGroupById(@PathVariable Long id) {
+        try {
+            UserWithGroupDto user = userService.getUserWithGroupById(id);
+            return user != null ? ApiResult.success(user) : ApiResult.error("用户不存在");
+        } catch (Exception e) {
+            return ApiResult.error("查询异常: " + e.getMessage());
+        }
+    }
+
     /**
      * 根据用户名获取用户
      */
@@ -114,7 +155,7 @@ public class UserController {
             return ApiResult.error("查询异常: " + e.getMessage());
         }
     }
-    
+
     /**
      * 获取所有用户
      */
@@ -129,7 +170,7 @@ public class UserController {
             return ApiResult.error("查询异常: " + e.getMessage());
         }
     }
-    
+
     /**
      * 分页查询用户
      */
@@ -140,19 +181,95 @@ public class UserController {
         try {
             List<User> users = userService.getUsersByPage(page, size);
             int total = userService.getTotalCount();
-            
+
             // 清除密码信息
             users.forEach(user -> user.setPassword(null));
-            
+
             Map<String, Object> result = new HashMap<>();
             result.put("list", users);
             result.put("total", total);
             result.put("page", page);
             result.put("size", size);
-            
+
             return ApiResult.success(result);
         } catch (Exception e) {
             return ApiResult.error("查询异常: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 根据分组ID获取用户列表
+     */
+    @GetMapping("/group/{groupId}")
+    public ApiResult<List<User>> getUsersByGroupId(@PathVariable Long groupId) {
+        try {
+            List<User> users = userService.getUsersByGroupId(groupId);
+            // 清除密码信息
+            users.forEach(user -> user.setPassword(null));
+            return ApiResult.success(users);
+        } catch (Exception e) {
+            return ApiResult.error("查询异常: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Casdoor 登录入口
+     */
+    @GetMapping("/casdoor/login")
+    public void casdoorLogin(HttpServletResponse response) throws IOException {
+        try {
+            String redirectUrl = casdoorAuthService.getSigninUrl(casdoorRedirectUrl);
+            response.sendRedirect(redirectUrl);
+        } catch (Exception e) {
+            logger.error("Casdoor 登录重定向失败", e);
+            throw e;
+        }
+    }
+
+    /**
+     * Casdoor 登录回调
+     */
+    @GetMapping("/casdoor/token")
+    public ApiResult<Map<String, Object>> handleCasdoorToken(@RequestParam String code, @RequestParam String state) {
+        try {
+            // 获取Casdoor token
+            String casdoorToken = casdoorAuthService.getOAuthToken(code, state);
+            // 解析用户信息
+            CasdoorUser casdoorUser = casdoorAuthService.parseJwtToken(casdoorToken);
+
+            // 检查用户是否存在于本地系统
+            User localUser = userService.getUserByUsername(casdoorUser.getName());
+            if (localUser == null) {
+                // 如果用户不存在，创建新用户
+                UserDto newUser = new UserDto();
+                newUser.setUsername(casdoorUser.getName());
+                newUser.setEmail(casdoorUser.getEmail());
+                newUser.setStatus(0);
+                // 使用Casdoor用户ID作为密码
+                newUser.setPassword(AESUtil.encrypt("Aa1234567890"));
+                newUser.setDisplayName(casdoorUser.getDisplayName());
+                Long userId = userService.createUser(newUser);
+                localUser = userService.getUserById(userId);
+            } else if (casdoorUser.getDisplayName() != null && !casdoorUser.getDisplayName().equals(localUser.getDisplayName())) {
+                // 如果displayName发生变化，更新本地用户信息
+                UserDto updateUser = new UserDto();
+                updateUser.setDisplayName(casdoorUser.getDisplayName());
+                userService.updateUser(localUser.getId(), updateUser);
+                localUser = userService.getUserById(localUser.getId());
+            }
+
+            // 生成本地系统的JWT token
+            String token = jwtUtil.generateToken(localUser.getUsername(), localUser.getId());
+
+            // 返回用户信息和token
+            Map<String, Object> result = new HashMap<>();
+            result.put("user", casdoorUser);
+            result.put("token", token);
+
+            return ApiResult.success(result, "登录成功");
+        } catch (Exception e) {
+            logger.error("Casdoor token处理失败", e);
+            return ApiResult.error("登录失败: " + e.getMessage());
         }
     }
 } 

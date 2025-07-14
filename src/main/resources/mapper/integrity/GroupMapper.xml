@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.GroupMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.Group">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="group_name" property="groupName" jdbcType="VARCHAR"/>
+        <result column="group_description" property="groupDescription" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, group_name, group_description, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.integrity.Group" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cs_group (group_name, group_description, create_time, update_time)
+        VALUES (#{groupName}, #{groupDescription}, NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="com.llm.nlp.entity.integrity.Group">
+        UPDATE cs_group
+        <set>
+            <if test="groupName != null">
+                group_name = #{groupName},
+            </if>
+            <if test="groupDescription != null">
+                group_description = #{groupDescription},
+            </if>
+            update_time = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.Long">
+        DELETE FROM cs_group WHERE id = #{id}
+    </delete>
+
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_group
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByGroupName" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_group
+        WHERE group_name = #{groupName}
+        LIMIT 1
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_group
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectByPage" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_group
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="count" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM cs_group
+    </select>
+
+</mapper> 

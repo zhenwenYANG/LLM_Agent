@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.UserGroupMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.UserGroup">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="group_id" property="groupId" jdbcType="BIGINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, group_id, create_time
+    </sql>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.integrity.UserGroup" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cs_user_group (user_id, group_id, create_time)
+        VALUES (#{userId}, #{groupId}, NOW())
+    </insert>
+
+    <delete id="deleteById" parameterType="java.lang.Long">
+        DELETE FROM cs_user_group WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByUserId" parameterType="java.lang.Long">
+        DELETE FROM cs_user_group WHERE user_id = #{userId}
+    </delete>
+
+    <delete id="deleteByGroupId" parameterType="java.lang.Long">
+        DELETE FROM cs_user_group WHERE group_id = #{groupId}
+    </delete>
+
+    <delete id="deleteByUserIdAndGroupId">
+        DELETE FROM cs_user_group
+        WHERE user_id = #{userId} AND group_id = #{groupId}
+    </delete>
+
+    <select id="selectByUserId" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_user_group
+        WHERE user_id = #{userId}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectByGroupId" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_user_group
+        WHERE group_id = #{groupId}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectUserIdsByGroupId" parameterType="java.lang.Long" resultType="java.lang.Long">
+        SELECT user_id
+        FROM cs_user_group
+        WHERE group_id = #{groupId}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectGroupIdsByUserId" parameterType="java.lang.Long" resultType="java.lang.Long">
+        SELECT group_id
+        FROM cs_user_group
+        WHERE user_id = #{userId}
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectByUserIdAndGroupId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_user_group
+        WHERE user_id = #{userId} AND group_id = #{groupId}
+        LIMIT 1
+    </select>
+
+</mapper> 
