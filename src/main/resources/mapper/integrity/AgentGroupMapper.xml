@@ -33,4 +33,8 @@
         FROM cs_agent_group
         WHERE agent_id = #{agentId}
     </select>
+
+    <select id="selectAgentIdsByGroupId" resultType="java.lang.Long">
+        SELECT agent_id FROM cs_agent_group WHERE group_id = #{groupId}
+    </select>
 </mapper>

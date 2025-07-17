@@ -74,20 +74,14 @@ public class AgentServiceImpl implements AgentService {
     @Override
     @Transactional
     public String deleteAgent(Long id) {
-        if (id == null) {
-            return "智能体ID不能为空";
-        }
-
-        // 检查是否存在
-        CsAgent existingAgent = csAgentMapper.selectById(id);
-        if (existingAgent == null) {
-            return "智能体不存在";
-        }
-
-        // 删除智能体的分组关联
+        // 先删除绑定关系
         agentGroupMapper.deleteByAgentId(id);
-
-        return csAgentMapper.deleteById(id) > 0 ? null : "删除失败";
+        // 再删除智能体
+        int affected = csAgentMapper.deleteById(id);
+        if (affected == 0) {
+            return "智能体不存在或删除失败";
+        }
+        return null;
     }
 
     @Override

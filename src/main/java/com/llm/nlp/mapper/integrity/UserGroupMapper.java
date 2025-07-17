@@ -27,4 +27,9 @@ public interface UserGroupMapper {
     List<Long> selectGroupIdsByUserId(Long userId);
     
     UserGroup selectByUserIdAndGroupId(@Param("userId") Long userId, @Param("groupId") Long groupId);
+
+    /**
+     * 查询分组下所有用户信息
+     */
+    List<com.llm.nlp.dto.integrity.UserWithGroupDto> selectUsersByGroupId(@Param("groupId") Long groupId);
 } 

@@ -23,4 +23,9 @@ public interface AgentGroupMapper {
      * @return 分组ID列表
      */
     List<Long> selectGroupIdsByAgentId(@Param("agentId") Long agentId);
+
+    /**
+     * 查询分组下所有智能体ID
+     */
+    List<Long> selectAgentIdsByGroupId(@Param("groupId") Long groupId);
 } 

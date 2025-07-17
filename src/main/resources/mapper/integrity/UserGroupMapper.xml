@@ -70,4 +70,14 @@
         LIMIT 1
     </select>
 
+    <select id="selectUsersByGroupId" resultType="com.llm.nlp.dto.integrity.UserWithGroupDto">
+        SELECT 
+            u.id,
+            u.username,
+            u.is_admin as isAdmin
+        FROM cs_user u
+        JOIN cs_user_group ug ON u.id = ug.user_id
+        WHERE ug.group_id = #{groupId} and status = 0
+    </select>
+
 </mapper> 

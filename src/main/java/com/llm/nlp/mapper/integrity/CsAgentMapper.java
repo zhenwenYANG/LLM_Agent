@@ -18,4 +18,9 @@ public interface CsAgentMapper {
     List<CsAgent> selectAll(@Param("name") String name);
     
     Integer checkNameExists(@Param("name") String name, @Param("id") Long id);
+
+    /**
+     * 批量根据ID查找智能体
+     */
+    List<CsAgent> selectByIds(@Param("ids") List<Long> ids);
 } 
