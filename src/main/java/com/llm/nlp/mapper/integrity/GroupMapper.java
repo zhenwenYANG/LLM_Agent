@@ -23,4 +23,11 @@ public interface GroupMapper {
     List<Group> selectByPage(@Param("offset") int offset, @Param("limit") int limit);
     
     int count();
+
+    /**
+     * 根据ID列表批量查询分组
+     * @param ids ID列表
+     * @return 分组列表
+     */
+    List<Group> selectByIds(@Param("ids") List<Long> ids);
 } 

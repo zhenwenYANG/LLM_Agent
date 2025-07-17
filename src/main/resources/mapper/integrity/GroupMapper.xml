@@ -67,4 +67,18 @@
         SELECT COUNT(*) FROM cs_group
     </select>
 
+    <select id="selectByIds" resultType="com.llm.nlp.entity.integrity.Group">
+        SELECT 
+            id,
+            group_name as groupName,
+            group_description as description,
+            create_time as createTime,
+            update_time as updateTime
+        FROM cs_group
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
 </mapper> 

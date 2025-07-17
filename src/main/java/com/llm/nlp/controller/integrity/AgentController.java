@@ -7,6 +7,8 @@ import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/integrity/agent")
@@ -38,4 +40,53 @@ public class AgentController {
     public ApiResult<List<AgentDto>> getAllAgents(@RequestParam(required = false) String name) {
         return ApiResult.success(agentService.getAllAgents(name));
     }
-} 
+
+    /**
+     * 绑定智能体和分组的关系
+     * @param bindInfo 绑定信息，包含：
+     *                 type: 绑定类型（1：智能体绑定多个分组，2：分组绑定多个智能体）
+     *                 agentIds: 智能体ID列表
+     *                 groupIds: 分组ID列表
+     * @return 绑定结果
+     */
+    @PostMapping("/bind")
+    public ApiResult<Boolean> bindAgentsAndGroups(@RequestBody Map<String, Object> bindInfo) {
+        Integer type = (Integer) bindInfo.get("type");
+        if (type == null || (type != 1 && type != 2)) {
+            return ApiResult.error("绑定类型必须为1（智能体绑定分组）或2（分组绑定智能体）");
+        }
+
+        @SuppressWarnings("unchecked")
+        List<Number> agentIds = (List<Number>) bindInfo.get("agentIds");
+        @SuppressWarnings("unchecked")
+        List<Number> groupIds = (List<Number>) bindInfo.get("groupIds");
+
+        // 转换为Long类型
+        List<Long> agentIdList = agentIds == null ? null : agentIds.stream()
+            .map(Number::longValue)
+            .collect(Collectors.toList());
+        List<Long> groupIdList = groupIds == null ? null : groupIds.stream()
+            .map(Number::longValue)
+            .collect(Collectors.toList());
+
+        if (type == 1) {  // 智能体绑定多个分组
+            if (agentIdList == null || agentIdList.size() != 1) {
+                return ApiResult.error("智能体绑定分组时，必须指定一个智能体ID");
+            }
+            if (groupIdList == null || groupIdList.isEmpty()) {
+                return ApiResult.error("智能体绑定分组时，分组ID列表不能为空");
+            }
+        } else {  // 分组绑定多个智能体
+            if (groupIdList == null || groupIdList.size() != 1) {
+                return ApiResult.error("分组绑定智能体时，必须指定一个分组ID");
+            }
+            if (agentIdList == null || agentIdList.isEmpty()) {
+                return ApiResult.error("分组绑定智能体时，智能体ID列表不能为空");
+            }
+        }
+
+        String errorMsg = agentService.bindAgentsAndGroups(type, agentIdList, groupIdList);
+        return errorMsg == null ? ApiResult.success(true, "绑定成功") : ApiResult.error(errorMsg);
+    }
+
+}
