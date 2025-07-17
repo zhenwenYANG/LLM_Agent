@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsAgentMapper">
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsAgent">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="image_url" property="imageUrl"/>
+        <result column="description" property="description"/>
+        <result column="prompt" property="prompt"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, name, image_url, description, prompt, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsAgent" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cs_agent (name, image_url, description, prompt, create_time, update_time)
+        VALUES (#{name}, #{imageUrl}, #{description}, #{prompt}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update" parameterType="com.llm.nlp.entity.integrity.CsAgent">
+        UPDATE cs_agent
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="imageUrl != null">image_url = #{imageUrl},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="prompt != null">prompt = #{prompt},</if>
+            update_time = #{updateTime}
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.Long">
+        DELETE FROM cs_agent WHERE id = #{id}
+    </delete>
+
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_agent
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_agent
+        <where>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+        </where>
+        ORDER BY update_time DESC
+    </select>
+
+    <select id="checkNameExists" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM cs_agent
+        WHERE name = #{name}
+        <if test="id != null">
+            AND id != #{id}
+        </if>
+    </select>
+</mapper> 
