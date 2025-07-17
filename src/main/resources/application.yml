@@ -11,6 +11,11 @@ spring:
       connection-timeout: 30000
       maximum-pool-size: 10
       minimum-idle: 5
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 100MB
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
@@ -28,3 +33,10 @@ casdoor:
   organization-name: integrity
   application-name: llmdesk
   redirect-url: llmdesk://callback
+
+
+minio:
+  endpoint: https://minio1.jszfti.com
+  access-key: 0Av3PU4Zp3mt4a56qNSF
+  secret-key: nLPVdOKjQ0QuvDl5oY9TC8dOoq8a8YRjo0zKibWG
+  bucket: llmdesk

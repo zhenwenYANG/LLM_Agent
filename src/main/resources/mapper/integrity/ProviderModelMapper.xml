@@ -36,7 +36,7 @@
     </delete>
 
     <select id="queryModelList" resultType="com.llm.nlp.dto.integrity.ModelDto">
-        select cp.name provider,cpm.model_id modelId from cs_provider_model cpm
+        select cpm.id,cp.name provider,cpm.model_id modelId from cs_provider_model cpm
         left join cs_provider cp  on cp.id = cpm.provider_id
         where cp.status  = 0
     </select>
