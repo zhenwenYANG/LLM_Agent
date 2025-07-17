@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsAgentModelConfigMapper">
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsAgentModelConfig">
+        <id column="id" property="id"/>
+        <result column="agent_id" property="agentId"/>
+        <result column="model_id" property="modelId"/>
+        <result column="temperature" property="temperature"/>
+        <result column="top_p" property="topP"/>
+        <result column="max_context" property="maxContext"/>
+        <result column="max_tokens" property="maxTokens"/>
+        <result column="stream_output" property="streamOutput"/>
+        <result column="custom_params" property="customParams"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="selectByAgentId" resultMap="BaseResultMap">
+        SELECT * FROM cs_agent_model_config WHERE agent_id = #{agentId}
+    </select>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsAgentModelConfig">
+        INSERT INTO cs_agent_model_config (
+            agent_id, model_id, temperature, top_p, max_context, 
+            max_tokens, stream_output, custom_params, create_time, update_time
+        )
+        VALUES (
+            #{agentId}, #{modelId}, #{temperature}, #{topP}, #{maxContext},
+            #{maxTokens}, #{streamOutput}, #{customParams}, NOW(), NOW()
+        )
+    </insert>
+
+    <update id="update" parameterType="com.llm.nlp.entity.integrity.CsAgentModelConfig">
+        UPDATE cs_agent_model_config
+        SET model_id = #{modelId},
+            temperature = #{temperature},
+            top_p = #{topP},
+            max_context = #{maxContext},
+            max_tokens = #{maxTokens},
+            stream_output = #{streamOutput},
+            custom_params = #{customParams},
+            update_time = NOW()
+        WHERE agent_id = #{agentId}
+    </update>
+</mapper> 
