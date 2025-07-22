@@ -9,5 +9,8 @@ public class ProviderModel {
     private Long id;
     private Long providerId;
     private String modelId;
+    private String group;
+    private String modelName;
+    private String apiKey;
     private LocalDateTime createTime;
 }

@@ -3,6 +3,7 @@ package com.llm.nlp.controller.integrity;
 import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.dto.integrity.ModelDto;
 import com.llm.nlp.dto.integrity.ProviderModelDto;
+import com.llm.nlp.entity.integrity.ProviderModel;
 import com.llm.nlp.service.integrity.ProviderModelService;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,7 +21,7 @@ public class ProviderModelController {
     }
     
     @GetMapping("/list/{providerId}")
-    public ApiResult<Map<String, List<String>>> getProviderModels(@PathVariable Long providerId) {
+    public ApiResult<List<ProviderModel>> getProviderModels(@PathVariable Long providerId) {
         try {
             return ApiResult.success(providerModelService.getProviderModels(providerId));
         } catch (Exception e) {
@@ -47,6 +48,16 @@ public class ProviderModelController {
             return result ? ApiResult.success(true, "删除模型成功") : ApiResult.error("删除模型失败");
         } catch (Exception e) {
             return ApiResult.error("删除模型失败：" + e.getMessage());
+        }
+    }
+
+    @PutMapping
+    public ApiResult<Boolean> updateProviderModel(@RequestBody ProviderModelDto providerModelDto) {
+        try {
+            boolean result = providerModelService.updateProviderModel(providerModelDto);
+            return result ? ApiResult.success(true, "更新模型成功") : ApiResult.error("更新模型失败");
+        } catch (Exception e) {
+            return ApiResult.error("更新模型失败：" + e.getMessage());
         }
     }
 

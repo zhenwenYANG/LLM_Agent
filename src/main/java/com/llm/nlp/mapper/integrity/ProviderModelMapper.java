@@ -18,4 +18,6 @@ public interface ProviderModelMapper {
     Integer checkModelIdExists(@Param("providerId") Long providerId, @Param("modelId") String modelId);
 
     List<ModelDto> queryModelList();
+
+    int update(ProviderModel providerModel);
 } 

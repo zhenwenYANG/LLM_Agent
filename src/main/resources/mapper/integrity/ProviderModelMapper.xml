@@ -5,11 +5,14 @@
         <id column="id" property="id"/>
         <result column="provider_id" property="providerId"/>
         <result column="model_id" property="modelId"/>
+        <result column="group" property="group"/>
+        <result column="model_name" property="modelName"/>
+        <result column="api_key" property="apiKey"/>
         <result column="create_time" property="createTime"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, provider_id, model_id, create_time
+        id, provider_id, model_id, `group`, model_name, api_key, create_time
     </sql>
 
     <select id="selectByProviderId" resultMap="BaseResultMap">
@@ -23,21 +26,44 @@
         select count(1)
         from cs_provider_model
         where provider_id = #{providerId}
-        and model_id = #{modelId}
+          and model_id = #{modelId}
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into cs_provider_model (provider_id, model_id, create_time)
-        values (#{providerId}, #{modelId}, #{createTime})
+        insert into cs_provider_model (provider_id, model_id, `group`, model_name, api_key, create_time)
+        values (#{providerId}, #{modelId}, #{group}, #{modelName}, #{apiKey}, #{createTime})
     </insert>
+
+    <update id="update">
+        update cs_provider_model
+        <set>
+            <if test="providerId != null">
+                provider_id = #{providerId},
+            </if>
+            <if test="modelId != null">
+                model_id = #{modelId},
+            </if>
+            <if test="group != null">
+                `group` = #{group},
+            </if>
+            <if test="modelName != null">
+                model_name = #{modelName},
+            </if>
+            <if test="apiKey != null">
+                api_key = #{apiKey},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
 
     <delete id="deleteById">
         delete from cs_provider_model where id = #{id}
     </delete>
 
     <select id="queryModelList" resultType="com.llm.nlp.dto.integrity.ModelDto">
-        select cpm.id,cp.name provider,cpm.model_id modelId from cs_provider_model cpm
-        left join cs_provider cp  on cp.id = cpm.provider_id
-        where cp.status  = 0
+        select cpm.id, cp.name provider, cpm.model_id modelId
+        from cs_provider_model cpm
+        left join cs_provider cp on cp.id = cpm.provider_id
+        where cp.status = 0
     </select>
 </mapper> 
