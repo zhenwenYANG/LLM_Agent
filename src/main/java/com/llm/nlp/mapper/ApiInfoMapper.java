@@ -16,7 +16,7 @@ public interface ApiInfoMapper {
     
     ApiInfo selectById(Long id);
     
-    ApiInfo selectByRequestUrl(String requestUrl);
+    ApiInfo selectByRequestUrl(String requestUrl,String user);
     
     // 查询所有API，支持可选的用户过滤
     List<ApiInfo> selectAll(@Param("user") String user);

@@ -9,7 +9,7 @@
         <result column="request_method" property="requestMethod" jdbcType="VARCHAR"/>
         <result column="request_body" property="requestBody" jdbcType="LONGVARCHAR"/>
         <result column="user" property="user" jdbcType="VARCHAR"/>
-        <result column="header" property="header" jdbcType="OTHER"/>
+        <result column="header" property="header" jdbcType="LONGVARCHAR"/>
         <result column="description" property="description" jdbcType="VARCHAR"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
@@ -66,7 +66,7 @@
     <select id="selectByRequestUrl" parameterType="java.lang.String" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM nlp_api_info
-        WHERE request_url = #{requestUrl}
+        WHERE request_url = #{requestUrl} and user = #{user}
         LIMIT 1
     </select>
 

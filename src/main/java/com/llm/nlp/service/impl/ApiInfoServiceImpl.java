@@ -57,7 +57,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
     public ApiInfoDetailDto createApiInfoWithDescriptions(ApiInfoWithDescriptionsDto dto) {
         // 0. 校验URL唯一性
         if (dto.getRequestUrl() != null && !dto.getRequestUrl().trim().isEmpty()) {
-            ApiInfo existingApi = apiInfoMapper.selectByRequestUrl(dto.getRequestUrl());
+            ApiInfo existingApi = apiInfoMapper.selectByRequestUrl(dto.getRequestUrl(),dto.getUser());
             if (existingApi != null) {
                 throw new RuntimeException("该URL已经存在，不能重复添加：" + dto.getRequestUrl());
             }
@@ -202,7 +202,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         // 2. 校验URL唯一性（如果URL有变更）
         if (dto.getRequestUrl() != null && !dto.getRequestUrl().trim().isEmpty() 
             && !dto.getRequestUrl().equals(existingApi.getRequestUrl())) {
-            ApiInfo urlCheckApi = apiInfoMapper.selectByRequestUrl(dto.getRequestUrl());
+            ApiInfo urlCheckApi = apiInfoMapper.selectByRequestUrl(dto.getRequestUrl(),dto.getUser());
             if (urlCheckApi != null && !urlCheckApi.getId().equals(id)) {
                 throw new RuntimeException("该URL已经存在，不能重复使用：" + dto.getRequestUrl());
             }
