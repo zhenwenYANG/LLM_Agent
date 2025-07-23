@@ -276,4 +276,18 @@ public class GroupServiceImpl implements GroupService {
 
         return userGroupMapper.deleteByUserId(userId) > 0;
     }
+
+    @Override
+    public List<GroupWithUsersDto> getAllGroupsWithUsers() {
+        // 获取所有分组
+        List<Group> groups = groupMapper.selectAll();
+        if (groups == null || groups.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        // 为每个分组填充用户和智能体信息
+        return groups.stream()
+                .map(group -> getGroupWithUsers(group.getId()))
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toList());
+    }
 } 

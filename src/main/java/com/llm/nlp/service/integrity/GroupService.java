@@ -76,4 +76,9 @@ public interface GroupService {
      * 移除用户的分组绑定（内部使用）
      */
     boolean removeUserFromGroup(Long userId);
+    
+    /**
+     * 获取所有分组及其用户和智能体信息
+     */
+    List<GroupWithUsersDto> getAllGroupsWithUsers();
 } 

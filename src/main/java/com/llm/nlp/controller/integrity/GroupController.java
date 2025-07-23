@@ -92,9 +92,9 @@ public class GroupController {
      * 获取所有分组
      */
     @GetMapping
-    public ApiResult<List<Group>> getAllGroups() {
+    public ApiResult<List<GroupWithUsersDto>> getAllGroups() {
         try {
-            List<Group> groups = groupService.getAllGroups();
+            List<GroupWithUsersDto> groups = groupService.getAllGroupsWithUsers();
             return ApiResult.success(groups);
         } catch (Exception e) {
             return ApiResult.error("查询异常: " + e.getMessage());
