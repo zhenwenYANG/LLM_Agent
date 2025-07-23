@@ -56,6 +56,9 @@ public class AgentController {
             return ApiResult.error("绑定类型必须为1（智能体绑定分组）或2（分组绑定智能体）");
         }
 
+        // 新增字段 status (0: 不限制, 1: 有限制)，仅在 type = 2 时生效
+        Integer status = (Integer) bindInfo.get("status");
+
         @SuppressWarnings("unchecked")
         List<Number> agentIds = (List<Number>) bindInfo.get("agentIds");
         @SuppressWarnings("unchecked")
@@ -69,6 +72,17 @@ public class AgentController {
             .map(Number::longValue)
             .collect(Collectors.toList());
 
+        if (type == 2 && status != null && status == 0) {
+            // 当 status = 0 且 type = 2 时，查询所有智能体ID 进行绑定
+            List<Long> allAgentIds = agentService.getAllAgents(null).stream()
+                    .map(AgentDto::getId)
+                    .collect(Collectors.toList());
+            if (allAgentIds.isEmpty()) {
+                return ApiResult.error("暂无可用智能体可绑定");
+            }
+            agentIdList = allAgentIds;
+        }
+
         if (type == 1) {  // 智能体绑定多个分组
             if (agentIdList == null || agentIdList.size() != 1) {
                 return ApiResult.error("智能体绑定分组时，必须指定一个智能体ID");
@@ -80,7 +94,8 @@ public class AgentController {
             if (groupIdList == null || groupIdList.size() != 1) {
                 return ApiResult.error("分组绑定智能体时，必须指定一个分组ID");
             }
-            if (agentIdList == null || agentIdList.isEmpty()) {
+            // 只有当 status != 0 时才校验 agentIdList 非空
+            if ((status == null || status == 1) && (agentIdList == null || agentIdList.isEmpty())) {
                 return ApiResult.error("分组绑定智能体时，智能体ID列表不能为空");
             }
         }
