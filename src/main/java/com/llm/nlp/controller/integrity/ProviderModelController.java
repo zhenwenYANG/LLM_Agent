@@ -1,7 +1,6 @@
 package com.llm.nlp.controller.integrity;
 
 import com.llm.nlp.common.ApiResult;
-import com.llm.nlp.dto.integrity.ModelDto;
 import com.llm.nlp.dto.integrity.ProviderModelDto;
 import com.llm.nlp.entity.integrity.ProviderModel;
 import com.llm.nlp.service.integrity.ProviderModelService;
@@ -62,7 +61,7 @@ public class ProviderModelController {
     }
 
     @GetMapping("/getModelList")
-    public ApiResult<List<ModelDto>> getModelList() {
+    public ApiResult<List<ProviderModel>> getModelList() {
         try {
             return ApiResult.success(providerModelService.getModelList());
         } catch (Exception e) {

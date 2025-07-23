@@ -1,6 +1,5 @@
 package com.llm.nlp.mapper.integrity;
 
-import com.llm.nlp.dto.integrity.ModelDto;
 import com.llm.nlp.entity.integrity.ProviderModel;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -17,7 +16,10 @@ public interface ProviderModelMapper {
     
     Integer checkModelIdExists(@Param("providerId") Long providerId, @Param("modelId") String modelId);
 
-    List<ModelDto> queryModelList();
+    List<ProviderModel> selectAll();
+
+    // 保留旧方法，供其他功能使用
+    List<com.llm.nlp.dto.integrity.ModelDto> queryModelList();
 
     int update(ProviderModel providerModel);
 } 

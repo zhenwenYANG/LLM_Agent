@@ -1,6 +1,5 @@
 package com.llm.nlp.service.integrity.impl;
 
-import com.llm.nlp.dto.integrity.ModelDto;
 import com.llm.nlp.dto.integrity.ProviderModelDto;
 import com.llm.nlp.entity.integrity.ProviderModel;
 import com.llm.nlp.mapper.integrity.ProviderModelMapper;
@@ -72,7 +71,7 @@ public class ProviderModelServiceImpl implements ProviderModelService {
     }
 
     @Override
-    public List<ModelDto> getModelList() {
-        return providerModelMapper.queryModelList();
+    public List<ProviderModel> getModelList() {
+        return providerModelMapper.selectAll();
     }
 } 

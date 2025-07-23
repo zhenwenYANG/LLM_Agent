@@ -1,6 +1,5 @@
 package com.llm.nlp.service.integrity;
 
-import com.llm.nlp.dto.integrity.ModelDto;
 import com.llm.nlp.dto.integrity.ProviderModelDto;
 import com.llm.nlp.entity.integrity.ProviderModel;
 
@@ -14,7 +13,12 @@ public interface ProviderModelService {
     
     boolean deleteProviderModel(Long id);
 
-    List<ModelDto> getModelList();
+    /**
+     * 获取所有服务商模型信息列表
+     *
+     * @return 服务商模型列表
+     */
+    List<ProviderModel> getModelList();
 
     boolean updateProviderModel(ProviderModelDto providerModelDto);
 }

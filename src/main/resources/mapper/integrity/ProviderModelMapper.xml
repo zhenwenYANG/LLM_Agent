@@ -60,6 +60,13 @@
         delete from cs_provider_model where id = #{id}
     </delete>
 
+    <!-- 查询所有模型 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from cs_provider_model
+    </select>
+
     <select id="queryModelList" resultType="com.llm.nlp.dto.integrity.ModelDto">
         select cpm.id, cp.name provider, cpm.model_id modelId
         from cs_provider_model cpm
