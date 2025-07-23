@@ -41,6 +41,24 @@ public class MinioService {
         return getPublicObjectUrl(objectName);
     }
 
+    public String uploadKnowledgeFile(MultipartFile file) throws Exception {
+        // 生成 UUID 文件名
+        String uuid = UUID.randomUUID().toString();
+        String fileExtension = getFileExtension(file.getOriginalFilename());
+        String objectName = "knowledge_file" + "/" + DateUtils.today() + "/" + uuid + fileExtension;
+
+        // 上传文件
+        minioClient.putObject(PutObjectArgs.builder()
+                .bucket(bucketName)
+                .object(objectName)
+                .contentType(file.getContentType())
+                .stream(file.getInputStream(), file.getSize(), -1)
+                .build());
+
+        // 返回访问地址
+        return getPublicObjectUrl(objectName);
+    }
+
     private String getFileExtension(String fileName) {
         if (fileName == null || !fileName.contains(".")) {
             return "";

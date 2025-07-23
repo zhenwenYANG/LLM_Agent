@@ -2,8 +2,11 @@ package com.llm.nlp.controller.integrity;
 
 import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
+import com.llm.nlp.dto.integrity.KnowledgeFileDto;
 import com.llm.nlp.service.integrity.KnowledgeBaseService;
+import com.llm.nlp.service.integrity.KnowledgeFileService;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -12,9 +15,11 @@ import java.util.List;
 public class KnowledgeBaseController {
 
     private final KnowledgeBaseService knowledgeBaseService;
+    private final KnowledgeFileService knowledgeFileService;
 
-    public KnowledgeBaseController(KnowledgeBaseService knowledgeBaseService) {
+    public KnowledgeBaseController(KnowledgeBaseService knowledgeBaseService, KnowledgeFileService knowledgeFileService) {
         this.knowledgeBaseService = knowledgeBaseService;
+        this.knowledgeFileService = knowledgeFileService;
     }
 
     /**
@@ -65,6 +70,33 @@ public class KnowledgeBaseController {
             return err == null ? ApiResult.success(true, "删除成功") : ApiResult.error(err);
         } catch (Exception e) {
             return ApiResult.error("删除知识库失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 知识库文件上传
+     */
+    @PostMapping("/file/upload")
+    public ApiResult<String> uploadKnowledgeFile(@RequestParam("knowledgeBaseId") Long knowledgeBaseId,
+                                                 @RequestParam("file") MultipartFile file) {
+        try {
+            String path = knowledgeFileService.uploadKnowledgeFile(knowledgeBaseId, file);
+            return ApiResult.success(path, "上传成功");
+        } catch (Exception e) {
+            return ApiResult.error("上传失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 根据知识库ID获取文件列表
+     */
+    @GetMapping("/file/list")
+    public ApiResult<List<KnowledgeFileDto>> listKnowledgeFiles(@RequestParam("knowledgeBaseId") Long knowledgeBaseId) {
+        try {
+            List<KnowledgeFileDto> list = knowledgeFileService.getFiles(knowledgeBaseId);
+            return ApiResult.success(list);
+        } catch (Exception e) {
+            return ApiResult.error("查询失败：" + e.getMessage());
         }
     }
 } 
