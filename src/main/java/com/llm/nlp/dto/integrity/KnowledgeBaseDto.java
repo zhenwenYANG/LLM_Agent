@@ -1,0 +1,26 @@
+package com.llm.nlp.dto.integrity;
+
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+public class KnowledgeBaseDto {
+    private Long id;
+    private String name;
+
+    private Long embedModelId;
+    private String embedProvider; // 嵌入模型所属服务商
+    private String embedModelKey; // 嵌入模型的 model_id
+    private String embedModelName; // 嵌入模型名称
+
+    private Long rerankModelId;
+    private String rerankProvider; // 重排模型所属服务商
+    private String rerankModelKey; // 重排模型的 model_id
+    private String rerankModelName; // 重排模型名称
+
+    private String apiKey;
+    private String apiHost;
+    private String description;
+    private LocalDateTime createTime;
+} 

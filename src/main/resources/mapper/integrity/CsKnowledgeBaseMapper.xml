@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsKnowledgeBaseMapper">
+
+    <!-- 基础字段映射 -->
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsKnowledgeBase">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="embed_model_id" property="embedModelId"/>
+        <result column="rerank_model_id" property="rerankModelId"/>
+        <result column="api_key" property="apiKey"/>
+        <result column="api_host" property="apiHost"/>
+        <result column="description" property="description"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, name, embed_model_id, rerank_model_id, api_key, api_host, description, create_time
+    </sql>
+
+    <!-- 查询列表，关联模型信息 -->
+    <select id="selectAll" resultType="com.llm.nlp.dto.integrity.KnowledgeBaseDto">
+        select
+            kb.id,
+            kb.name,
+            kb.embed_model_id   as embedModelId,
+            ep.name             as embedProvider,
+            em.model_id         as embedModelKey,
+            em.model_name       as embedModelName,
+            kb.rerank_model_id  as rerankModelId,
+            rp.name             as rerankProvider,
+            rm.model_id         as rerankModelKey,
+            rm.model_name       as rerankModelName,
+            kb.api_key          as apiKey,
+            kb.api_host         as apiHost,
+            kb.description,
+            kb.create_time      as createTime
+        from cs_knowledge kb
+            left join cs_provider_model em on em.id = kb.embed_model_id
+            left join cs_provider ep       on ep.id = em.provider_id
+            left join cs_provider_model rm on rm.id = kb.rerank_model_id
+            left join cs_provider rp       on rp.id = rm.provider_id
+        <where>
+            <if test="name != null and name != ''">
+                kb.name like concat('%', #{name}, '%')
+            </if>
+        </where>
+        order by kb.create_time desc
+    </select>
+
+    <!-- 插入 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into cs_knowledge (name, embed_model_id, rerank_model_id, api_key, api_host, description, create_time)
+        values (#{name}, #{embedModelId}, #{rerankModelId}, #{apiKey}, #{apiHost}, #{description}, #{createTime})
+    </insert>
+
+    <!-- 更新 -->
+    <update id="update">
+        update cs_knowledge
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="embedModelId != null">embed_model_id = #{embedModelId},</if>
+            <if test="rerankModelId != null">rerank_model_id = #{rerankModelId},</if>
+            <if test="apiKey != null">api_key = #{apiKey},</if>
+            <if test="apiHost != null">api_host = #{apiHost},</if>
+            <if test="description != null">description = #{description},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 删除 -->
+    <delete id="deleteById">
+        delete from cs_knowledge where id = #{id}
+    </delete>
+
+    <!-- 检查名称是否存在 -->
+    <select id="checkNameExists" resultType="java.lang.Integer">
+        select count(1) from cs_knowledge where name = #{name}
+        <if test="excludeId != null">
+            and id != #{excludeId}
+        </if>
+    </select>
+
+</mapper> 
