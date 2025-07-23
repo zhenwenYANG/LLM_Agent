@@ -1,11 +1,10 @@
 package com.llm.nlp.service.integrity.impl;
 
 import com.llm.nlp.dto.integrity.AgentDto;
+import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import com.llm.nlp.entity.integrity.AgentGroup;
 import com.llm.nlp.entity.integrity.CsAgent;
-import com.llm.nlp.mapper.integrity.AgentGroupMapper;
-import com.llm.nlp.mapper.integrity.CsAgentMapper;
-import com.llm.nlp.mapper.integrity.GroupMapper;
+import com.llm.nlp.mapper.integrity.*;
 import com.llm.nlp.service.integrity.AgentService;
 import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;
@@ -27,6 +26,12 @@ public class AgentServiceImpl implements AgentService {
 
     @Resource
     private GroupMapper groupMapper;
+
+    @Resource
+    private AgentKnowledgeMapper agentKnowledgeMapper;
+
+    @Resource
+    private CsKnowledgeBaseMapper knowledgeBaseMapper;
 
     @Override
     @Transactional
@@ -166,6 +171,46 @@ public class AgentServiceImpl implements AgentService {
         }
     }
 
+    @Override
+    @Transactional
+    public String updateAgentKnowledge(Long agentId, Long knowledgeId, boolean bind) {
+        if (agentId == null || knowledgeId == null) {
+            return "智能体ID和知识库ID不能为空";
+        }
+        // 智能体存在校验
+        if (csAgentMapper.selectById(agentId) == null) {
+            return "智能体不存在";
+        }
+        // 知识库存在校验
+        if (knowledgeBaseMapper.selectByIds(List.of(knowledgeId)).isEmpty()) {
+            return "知识库不存在";
+        }
+        if (bind) {
+            // 绑定：若已存在，则不重复插入
+            if (agentKnowledgeMapper.countRelation(agentId, knowledgeId) > 0) {
+                return "已绑定，无需重复操作";
+            }
+            int rows = agentKnowledgeMapper.insertOne(agentId, knowledgeId);
+            return rows > 0 ? null : "绑定失败";
+        } else {
+            // 解绑
+            int rows = agentKnowledgeMapper.deleteRelation(agentId, knowledgeId);
+            return rows > 0 ? null : "解绑失败或已不存在关系";
+        }
+    }
+
+    @Override
+    public List<KnowledgeBaseDto> getKnowledgeBasesByAgent(Long agentId) {
+        if (agentId == null) {
+            return List.of();
+        }
+        List<Long> ids = agentKnowledgeMapper.selectKnowledgeIdsByAgentId(agentId);
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return knowledgeBaseMapper.selectByIds(ids);
+    }
+
     private AgentDto convertToDto(CsAgent agent) {
         if (agent == null) {
             return null;
@@ -176,17 +221,17 @@ public class AgentServiceImpl implements AgentService {
         dto.setDescription(agent.getDescription());
         dto.setPrompt(agent.getPrompt());
         dto.setImageUrl(agent.getImageUrl());
-        
+
         // 获取智能体绑定的分组信息
         List<Long> groupIds = agentGroupMapper.selectGroupIdsByAgentId(agent.getId());
         if (groupIds != null && !groupIds.isEmpty()) {
             List<AgentDto.GroupInfo> groups = groupMapper.selectByIds(groupIds)
-                .stream()
-                .map(group -> new AgentDto.GroupInfo(group.getId(), group.getGroupName()))
-                .collect(Collectors.toList());
+                    .stream()
+                    .map(group -> new AgentDto.GroupInfo(group.getId(), group.getGroupName()))
+                    .collect(Collectors.toList());
             dto.setGroups(groups);
         }
-        
+
         return dto;
     }
 } 

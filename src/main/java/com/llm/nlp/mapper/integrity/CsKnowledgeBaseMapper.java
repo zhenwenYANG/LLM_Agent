@@ -30,4 +30,9 @@ public interface CsKnowledgeBaseMapper {
      * @return 数量
      */
     Integer checkNameExists(@Param("name") String name, @Param("excludeId") Long excludeId);
+
+    /**
+     * 根据ID列表查询知识库
+     */
+    List<KnowledgeBaseDto> selectByIds(@Param("ids") List<Long> ids);
 } 

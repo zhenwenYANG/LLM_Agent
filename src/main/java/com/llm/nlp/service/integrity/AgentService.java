@@ -1,6 +1,7 @@
 package com.llm.nlp.service.integrity;
 
 import com.llm.nlp.dto.integrity.AgentDto;
+import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import java.util.List;
 
 public interface AgentService {
@@ -20,4 +21,15 @@ public interface AgentService {
      * @return 错误信息，如果为null则表示绑定成功
      */
     String bindAgentsAndGroups(Integer type, List<Long> agentIds, List<Long> groupIds);
+
+    List<KnowledgeBaseDto> getKnowledgeBasesByAgent(Long agentId);
+
+    /**
+     * 单个知识库绑定/解绑智能体
+     * @param agentId 智能体ID
+     * @param knowledgeId 知识库ID
+     * @param bind true=绑定  false=解绑
+     * @return 错误信息，为 null 表示成功
+     */
+    String updateAgentKnowledge(Long agentId, Long knowledgeId, boolean bind);
 }

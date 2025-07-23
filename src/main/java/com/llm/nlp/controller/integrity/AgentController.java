@@ -2,6 +2,7 @@ package com.llm.nlp.controller.integrity;
 
 import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.dto.integrity.AgentDto;
+import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import com.llm.nlp.service.integrity.AgentService;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
@@ -102,6 +103,33 @@ public class AgentController {
 
         String errorMsg = agentService.bindAgentsAndGroups(type, agentIdList, groupIdList);
         return errorMsg == null ? ApiResult.success(true, "绑定成功") : ApiResult.error(errorMsg);
+    }
+
+    /**
+     * 智能体绑定/解绑单个知识库
+     * body 参数： { "agentId":1, "knowledgeId":2, "bind":true }
+     */
+    @PostMapping("/knowledge")
+    public ApiResult<Boolean> operateKnowledge(@RequestBody Map<String, Object> body) {
+        Number agentIdNum = (Number) body.get("agentId");
+        Number knowledgeIdNum = (Number) body.get("knowledgeId");
+        Boolean bindFlag = (Boolean) body.get("bind"); // true=绑定，false=解绑
+        if (agentIdNum == null || knowledgeIdNum == null || bindFlag == null) {
+            return ApiResult.error("请求参数错误");
+        }
+        Long agentId = agentIdNum.longValue();
+        Long knowledgeId = knowledgeIdNum.longValue();
+        String err = agentService.updateAgentKnowledge(agentId, knowledgeId, bindFlag);
+        return err == null ? ApiResult.success(true, bindFlag ? "绑定成功" : "解绑成功") : ApiResult.error(err);
+    }
+
+    /**
+     * 根据智能体查询知识库列表
+     */
+    @GetMapping("/{agentId}/knowledge-bases")
+    public ApiResult<List<KnowledgeBaseDto>> listKnowledgesByAgent(@PathVariable Long agentId) {
+        List<KnowledgeBaseDto> list = agentService.getKnowledgeBasesByAgent(agentId);
+        return ApiResult.success(list);
     }
 
 }
