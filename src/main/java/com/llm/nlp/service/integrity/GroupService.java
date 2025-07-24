@@ -81,4 +81,12 @@ public interface GroupService {
      * 获取所有分组及其用户和智能体信息
      */
     List<GroupWithUsersDto> getAllGroupsWithUsers();
+
+    /**
+     * 为分组绑定智能体
+     * @param groupId 分组ID
+     * @param agentIds 智能体ID列表（当 status = 0 时可为空）
+     * @param status 绑定状态：0 不限（全部智能体），1 指定
+     */
+    boolean bindAgentsToGroup(Long groupId, List<Long> agentIds, Integer status);
 } 

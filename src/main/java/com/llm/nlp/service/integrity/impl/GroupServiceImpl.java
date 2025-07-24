@@ -62,6 +62,11 @@ public class GroupServiceImpl implements GroupService {
             bindUsersToGroup(groupId, groupDto.getUserIds());
         }
 
+        // 绑定智能体到分组
+        if (groupDto.getStatus() != null || (groupDto.getAgentIds() != null && !groupDto.getAgentIds().isEmpty())) {
+            bindAgentsToGroup(groupId, groupDto.getAgentIds(), groupDto.getStatus());
+        }
+
         return groupId;
     }
 
@@ -101,6 +106,11 @@ public class GroupServiceImpl implements GroupService {
                 // 如果用户列表为空，则删除该分组下所有用户绑定
                 userGroupMapper.deleteByGroupId(id);
             }
+        }
+
+        // 更新智能体绑定关系
+        if (groupDto.getStatus() != null || (groupDto.getAgentIds() != null && !groupDto.getAgentIds().isEmpty())) {
+            bindAgentsToGroup(id, groupDto.getAgentIds(), groupDto.getStatus());
         }
 
         return updateResult;
@@ -289,5 +299,62 @@ public class GroupServiceImpl implements GroupService {
                 .map(group -> getGroupWithUsers(group.getId()))
                 .filter(java.util.Objects::nonNull)
                 .collect(java.util.stream.Collectors.toList());
+    }
+
+    /**
+     * 为分组绑定智能体
+     */
+    @Override
+    @Transactional
+    public boolean bindAgentsToGroup(Long groupId, List<Long> agentIds, Integer status) {
+        if (groupId == null) {
+            throw new RuntimeException("分组ID不能为空");
+        }
+
+        // 校验分组
+        if (groupMapper.selectById(groupId) == null) {
+            throw new RuntimeException("分组不存在");
+        }
+
+        // 删除该分组下所有智能体绑定
+        agentGroupMapper.deleteByGroupId(groupId);
+
+        // status = 0 表示不限，绑定全部智能体
+        boolean bindAll = status != null && status == 0;
+        List<Long> finalAgentIds;
+
+        if (bindAll) {
+            finalAgentIds = csAgentMapper.selectAll(null)
+                    .stream()
+                    .map(com.llm.nlp.entity.integrity.CsAgent::getId)
+                    .collect(java.util.stream.Collectors.toList());
+            // 若无智能体可绑定直接返回
+            if (finalAgentIds.isEmpty()) {
+                return true;
+            }
+        } else {
+            if (agentIds == null || agentIds.isEmpty()) {
+                // 若非不限但未传 agentIds，则仅清空绑定关系
+                return true;
+            }
+            finalAgentIds = agentIds;
+        }
+
+        // 构造批量插入对象
+        java.util.List<com.llm.nlp.entity.integrity.AgentGroup> list = finalAgentIds.stream()
+                .distinct()
+                .map(aid -> {
+                    com.llm.nlp.entity.integrity.AgentGroup ag = new com.llm.nlp.entity.integrity.AgentGroup();
+                    ag.setAgentId(aid);
+                    ag.setGroupId(groupId);
+                    return ag;
+                })
+                .collect(java.util.stream.Collectors.toList());
+
+        if (!list.isEmpty()) {
+            agentGroupMapper.batchInsert(list);
+        }
+
+        return true;
     }
 } 

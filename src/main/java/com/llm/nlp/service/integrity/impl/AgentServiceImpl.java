@@ -99,75 +99,40 @@ public class AgentServiceImpl implements AgentService {
 
     @Override
     @Transactional
-    public String bindAgentsAndGroups(Integer type, List<Long> agentIds, List<Long> groupIds) {
-        if (type == 1) {  // 智能体绑定多个分组
-            Long agentId = agentIds.get(0);
-            // 验证智能体是否存在
-            if (csAgentMapper.selectById(agentId) == null) {
-                return "智能体ID " + agentId + " 不存在";
-            }
+    public String bindAgentToGroups(Long agentId, List<Long> groupIds) {
+        // 验证智能体是否存在
+        if (agentId == null || csAgentMapper.selectById(agentId) == null) {
+            return "智能体ID " + agentId + " 不存在";
+        }
 
-            // 验证分组是否都存在
-            for (Long groupId : groupIds) {
-                if (groupMapper.selectById(groupId) == null) {
-                    return "分组ID " + groupId + " 不存在";
-                }
-            }
-
-            try {
-                // 删除该智能体的所有分组关联
-                agentGroupMapper.deleteByAgentId(agentId);
-
-                // 批量创建新的关联关系
-                List<AgentGroup> agentGroups = groupIds.stream()
-                        .map(groupId -> {
-                            AgentGroup ag = new AgentGroup();
-                            ag.setAgentId(agentId);
-                            ag.setGroupId(groupId);
-                            return ag;
-                        })
-                        .collect(Collectors.toList());
-                agentGroupMapper.batchInsert(agentGroups);
-
-                return null;
-            } catch (Exception e) {
-                // log.error("绑定智能体和分组关系时发生错误", e); // Original code had this line commented out
-                return "绑定关系时发生错误：" + e.getMessage();
-            }
-        } else {  // 分组绑定多个智能体
-            Long groupId = groupIds.get(0);
-            // 验证分组是否存在
+        // 验证分组是否都存在
+        if (groupIds == null || groupIds.isEmpty()) {
+            return "分组ID列表不能为空";
+        }
+        for (Long groupId : groupIds) {
             if (groupMapper.selectById(groupId) == null) {
                 return "分组ID " + groupId + " 不存在";
             }
+        }
 
-            // 验证智能体是否都存在
-            for (Long agentId : agentIds) {
-                if (csAgentMapper.selectById(agentId) == null) {
-                    return "智能体ID " + agentId + " 不存在";
-                }
-            }
+        try {
+            // 删除该智能体的所有分组关联
+            agentGroupMapper.deleteByAgentId(agentId);
 
-            try {
-                // 删除该分组的所有智能体关联
-                agentGroupMapper.deleteByGroupId(groupId);
+            // 批量创建新的关联关系
+            List<AgentGroup> agentGroups = groupIds.stream()
+                    .map(groupId -> {
+                        AgentGroup ag = new AgentGroup();
+                        ag.setAgentId(agentId);
+                        ag.setGroupId(groupId);
+                        return ag;
+                    })
+                    .collect(Collectors.toList());
+            agentGroupMapper.batchInsert(agentGroups);
 
-                // 批量创建新的关联关系
-                List<AgentGroup> agentGroups = agentIds.stream()
-                        .map(agentId -> {
-                            AgentGroup ag = new AgentGroup();
-                            ag.setAgentId(agentId);
-                            ag.setGroupId(groupId);
-                            return ag;
-                        })
-                        .collect(Collectors.toList());
-                agentGroupMapper.batchInsert(agentGroups);
-
-                return null;
-            } catch (Exception e) {
-                // log.error("绑定智能体和分组关系时发生错误", e); // Original code had this line commented out
-                return "绑定关系时发生错误：" + e.getMessage();
-            }
+            return null;
+        } catch (Exception e) {
+            return "绑定关系时发生错误：" + e.getMessage();
         }
     }
 
