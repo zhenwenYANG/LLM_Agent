@@ -11,6 +11,10 @@ public class GroupWithUsersDto {
     private Long id;
     private String groupName;
     private String groupDescription;
+    /**
+     * 智能体绑定状态：0 不限（全部智能体），1 指定
+     */
+    private Integer status;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
     private List<UserInfo> users; // 分组下的用户列表

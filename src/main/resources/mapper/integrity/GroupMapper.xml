@@ -6,17 +6,18 @@
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="group_name" property="groupName" jdbcType="VARCHAR"/>
         <result column="group_description" property="groupDescription" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, group_name, group_description, create_time, update_time
+        id, group_name, group_description, status, create_time, update_time
     </sql>
 
     <insert id="insert" parameterType="com.llm.nlp.entity.integrity.Group" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO cs_group (group_name, group_description, create_time, update_time)
-        VALUES (#{groupName}, #{groupDescription}, NOW(), NOW())
+        INSERT INTO cs_group (group_name, group_description, status, create_time, update_time)
+        VALUES (#{groupName}, #{groupDescription}, #{status}, NOW(), NOW())
     </insert>
 
     <update id="update" parameterType="com.llm.nlp.entity.integrity.Group">
@@ -27,6 +28,9 @@
             </if>
             <if test="groupDescription != null">
                 group_description = #{groupDescription},
+            </if>
+            <if test="status != null">
+                status = #{status},
             </if>
             update_time = NOW()
         </set>
@@ -71,7 +75,8 @@
         SELECT 
             id,
             group_name as groupName,
-            group_description as description,
+            group_description as groupDescription,
+            status,
             create_time as createTime,
             update_time as updateTime
         FROM cs_group

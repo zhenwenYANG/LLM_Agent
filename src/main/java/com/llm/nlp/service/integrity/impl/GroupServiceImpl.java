@@ -49,6 +49,8 @@ public class GroupServiceImpl implements GroupService {
         Group group = new Group();
         group.setGroupName(groupDto.getGroupName());
         group.setGroupDescription(groupDto.getGroupDescription());
+        // 默认 0 = 不限
+        group.setStatus(groupDto.getStatus() != null ? groupDto.getStatus() : 0);
 
         int result = groupMapper.insert(group);
         if (result <= 0) {
@@ -94,6 +96,7 @@ public class GroupServiceImpl implements GroupService {
         group.setId(id);
         group.setGroupName(groupDto.getGroupName());
         group.setGroupDescription(groupDto.getGroupDescription());
+        group.setStatus(groupDto.getStatus());
 
         boolean updateResult = groupMapper.update(group) > 0;
 
@@ -170,6 +173,7 @@ public class GroupServiceImpl implements GroupService {
         dto.setId(group.getId());
         dto.setGroupName(group.getGroupName());
         dto.setGroupDescription(group.getGroupDescription());
+        dto.setStatus(group.getStatus());
         dto.setCreateTime(group.getCreateTime());
         dto.setUpdateTime(group.getUpdateTime());
         // 查询分组下的用户
@@ -186,14 +190,25 @@ public class GroupServiceImpl implements GroupService {
                     .collect(Collectors.toList());
             dto.setUsers(userInfos);
         }
-        // 查询分组下的智能体
-        List<Long> agentIds = agentGroupMapper.selectAgentIdsByGroupId(id);
-        if (agentIds != null && !agentIds.isEmpty()) {
-            List<GroupWithUsersDto.AgentSimpleDto> agents = csAgentMapper.selectByIds(agentIds)
-                    .stream()
-                    .map(agent -> new GroupWithUsersDto.AgentSimpleDto(agent.getId(), agent.getName()))
-                    .collect(Collectors.toList());
-            dto.setAgents(agents);
+        if (group.getStatus() != null) {
+            if (group.getStatus() == 0) {
+                // 不限：返回系统中全部智能体
+                List<GroupWithUsersDto.AgentSimpleDto> agents = csAgentMapper.selectAll(null)
+                        .stream()
+                        .map(agent -> new GroupWithUsersDto.AgentSimpleDto(agent.getId(), agent.getName()))
+                        .collect(Collectors.toList());
+                dto.setAgents(agents);
+            } else if (group.getStatus() == 1) {
+                // 指定：返回已绑定的智能体
+                List<Long> agentIds = agentGroupMapper.selectAgentIdsByGroupId(id);
+                if (agentIds != null && !agentIds.isEmpty()) {
+                    List<GroupWithUsersDto.AgentSimpleDto> agents = csAgentMapper.selectByIds(agentIds)
+                            .stream()
+                            .map(agent -> new GroupWithUsersDto.AgentSimpleDto(agent.getId(), agent.getName()))
+                            .collect(Collectors.toList());
+                    dto.setAgents(agents);
+                }
+            }
         }
         return dto;
     }
@@ -319,26 +334,17 @@ public class GroupServiceImpl implements GroupService {
         // 删除该分组下所有智能体绑定
         agentGroupMapper.deleteByGroupId(groupId);
 
-        // status = 0 表示不限，绑定全部智能体
-        boolean bindAll = status != null && status == 0;
-        List<Long> finalAgentIds;
-
-        if (bindAll) {
-            finalAgentIds = csAgentMapper.selectAll(null)
-                    .stream()
-                    .map(com.llm.nlp.entity.integrity.CsAgent::getId)
-                    .collect(java.util.stream.Collectors.toList());
-            // 若无智能体可绑定直接返回
-            if (finalAgentIds.isEmpty()) {
-                return true;
-            }
-        } else {
-            if (agentIds == null || agentIds.isEmpty()) {
-                // 若非不限但未传 agentIds，则仅清空绑定关系
-                return true;
-            }
-            finalAgentIds = agentIds;
+        // status = 0 表示不限，不再建立任何绑定记录（查询时直接返回全部智能体）
+        if (status != null && status == 0) {
+            return true;
         }
+
+        // status = 1 或其他情况：按指定列表绑定
+        if (agentIds == null || agentIds.isEmpty()) {
+            return true; // 未提供 agentIds，保持清空后状态
+        }
+
+        List<Long> finalAgentIds = agentIds;
 
         // 构造批量插入对象
         java.util.List<com.llm.nlp.entity.integrity.AgentGroup> list = finalAgentIds.stream()
