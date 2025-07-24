@@ -8,14 +8,14 @@
         <result column="name" property="name"/>
         <result column="embed_model_id" property="embedModelId"/>
         <result column="rerank_model_id" property="rerankModelId"/>
-        <result column="api_key" property="apiKey"/>
-        <result column="api_host" property="apiHost"/>
+        <result column="chunk" property="chunk"/>
+        <result column="overlap" property="overlap"/>
         <result column="description" property="description"/>
         <result column="create_time" property="createTime"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, name, embed_model_id, rerank_model_id, api_key, api_host, description, create_time
+        id, name, embed_model_id, rerank_model_id, chunk, overlap, description, create_time
     </sql>
 
     <!-- 查询列表，关联模型信息 -->
@@ -31,8 +31,8 @@
             rp.name             as rerankProvider,
             rm.model_id         as rerankModelKey,
             rm.model_name       as rerankModelName,
-            kb.api_key          as apiKey,
-            kb.api_host         as apiHost,
+            kb.chunk            as chunk,
+            kb.overlap          as overlap,
             kb.description,
             kb.create_time      as createTime
         from cs_knowledge kb
@@ -61,8 +61,8 @@
             rp.name             as rerankProvider,
             rm.model_id         as rerankModelKey,
             rm.model_name       as rerankModelName,
-            kb.api_key          as apiKey,
-            kb.api_host         as apiHost,
+            kb.chunk            as chunk,
+            kb.overlap          as overlap,
             kb.description,
             kb.create_time      as createTime
         from cs_knowledge kb
@@ -79,8 +79,8 @@
 
     <!-- 插入 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into cs_knowledge (name, embed_model_id, rerank_model_id, api_key, api_host, description, create_time)
-        values (#{name}, #{embedModelId}, #{rerankModelId}, #{apiKey}, #{apiHost}, #{description}, #{createTime})
+        insert into cs_knowledge (name, embed_model_id, rerank_model_id, chunk, overlap, description, create_time)
+        values (#{name}, #{embedModelId}, #{rerankModelId}, #{chunk}, #{overlap}, #{description}, #{createTime})
     </insert>
 
     <!-- 更新 -->
@@ -90,8 +90,8 @@
             <if test="name != null">name = #{name},</if>
             <if test="embedModelId != null">embed_model_id = #{embedModelId},</if>
             <if test="rerankModelId != null">rerank_model_id = #{rerankModelId},</if>
-            <if test="apiKey != null">api_key = #{apiKey},</if>
-            <if test="apiHost != null">api_host = #{apiHost},</if>
+            <if test="chunk != null">chunk = #{chunk},</if>
+            <if test="overlap != null">overlap = #{overlap},</if>
             <if test="description != null">description = #{description},</if>
         </set>
         where id = #{id}

@@ -19,8 +19,10 @@ public class KnowledgeBaseDto {
     private String rerankModelKey; // 重排模型的 model_id
     private String rerankModelName; // 重排模型名称
 
-    private String apiKey;
-    private String apiHost;
+    /** 文本分块大小 */
+    private Integer chunk;
+    /** 分块重叠大小 */
+    private Integer overlap;
     private String description;
     private LocalDateTime createTime;
 } 

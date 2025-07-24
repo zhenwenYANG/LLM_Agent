@@ -13,10 +13,10 @@ public class CsKnowledgeBase {
     private Long embedModelId;
     /** 重排模型，在 cs_provider_model 表中的主键 */
     private Long rerankModelId;
-    /** API Key */
-    private String apiKey;
-    /** API Host */
-    private String apiHost;
+    /** 文本分块大小 */
+    private Integer chunk;
+    /** 分块重叠大小 */
+    private Integer overlap;
     /** 描述 */
     private String description;
     /** 创建时间 */
