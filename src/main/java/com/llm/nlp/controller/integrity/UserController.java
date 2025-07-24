@@ -1,10 +1,13 @@
 package com.llm.nlp.controller.integrity;
 
 import com.llm.nlp.common.ApiResult;
+import com.llm.nlp.dto.integrity.GroupDto;
 import com.llm.nlp.dto.integrity.LoginDto;
 import com.llm.nlp.dto.integrity.UserDto;
 import com.llm.nlp.dto.integrity.UserWithGroupDto;
+import com.llm.nlp.entity.integrity.Group;
 import com.llm.nlp.entity.integrity.User;
+import com.llm.nlp.service.integrity.GroupService;
 import com.llm.nlp.service.integrity.UserService;
 import com.llm.nlp.util.AESUtil;
 import com.llm.nlp.util.JwtUtil;
@@ -31,6 +34,9 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private GroupService groupService;
 
     @Autowired
     private JwtUtil jwtUtil;
@@ -248,6 +254,21 @@ public class UserController {
                 // 使用Casdoor用户ID作为密码
                 newUser.setPassword(AESUtil.encrypt("Aa1234567890"));
                 newUser.setDisplayName(casdoorUser.getDisplayName());
+                
+                // 查找默认分组并绑定
+                Group defaultGroup = groupService.getGroupByName("默认分组");
+                if (defaultGroup == null) {
+                    // 如果默认分组不存在，创建一个
+                    GroupDto defaultGroupDto = new GroupDto();
+                    defaultGroupDto.setGroupName("默认分组");
+                    defaultGroupDto.setGroupDescription("系统自动创建的默认分组");
+                    defaultGroupDto.setStatus(1); // 不限制智能体访问
+                    Long defaultGroupId = groupService.createGroup(defaultGroupDto);
+                    newUser.setGroupId(defaultGroupId);
+                } else {
+                    newUser.setGroupId(defaultGroup.getId());
+                }
+                
                 Long userId = userService.createUser(newUser);
                 localUser = userService.getUserById(userId);
             } else if (casdoorUser.getDisplayName() != null && !casdoorUser.getDisplayName().equals(localUser.getDisplayName())) {
