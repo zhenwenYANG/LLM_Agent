@@ -31,4 +31,13 @@ public interface AgentService {
      * @return 错误信息，为 null 表示成功
      */
     String updateAgentKnowledge(Long agentId, Long knowledgeId, boolean bind);
+
+    /**
+     * 根据用户ID查询智能体列表
+     * 逻辑：用户绑定分组 -> 分组绑定智能体
+     * 注意：分组绑定不限时(status=0)，需要查出所有智能体列表
+     * @param userId 用户ID
+     * @return 智能体列表
+     */
+    List<AgentDto> getAgentsByUserId(Long userId);
 }

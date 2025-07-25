@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -32,6 +32,9 @@ public class AgentServiceImpl implements AgentService {
 
     @Resource
     private CsKnowledgeBaseMapper knowledgeBaseMapper;
+
+    @Resource
+    private UserGroupMapper userGroupMapper;
 
     @Override
     @Transactional
@@ -198,5 +201,55 @@ public class AgentServiceImpl implements AgentService {
         }
 
         return dto;
+    }
+
+    @Override
+    public List<AgentDto> getAgentsByUserId(Long userId) {
+        if (userId == null) {
+            return List.of();
+        }
+
+        // 1. 查询用户绑定的分组ID列表
+        List<Long> groupIds = userGroupMapper.selectGroupIdsByUserId(userId);
+        if (groupIds == null || groupIds.isEmpty()) {
+            return List.of();
+        }
+
+        // 2. 查询分组详情
+        List<com.llm.nlp.entity.integrity.Group> groups = groupMapper.selectByIds(groupIds);
+        if (groups == null || groups.isEmpty()) {
+            return List.of();
+        }
+
+        Set<Long> agentIds = new HashSet<>();
+
+        // 3. 遍历分组，根据分组状态获取智能体ID
+        for (com.llm.nlp.entity.integrity.Group group : groups) {
+            if (group.getStatus() != null && group.getStatus() == 0) {
+                // status=0 表示不限，获取所有智能体
+                List<CsAgent> allAgents = csAgentMapper.selectAll(null);
+                for (CsAgent agent : allAgents) {
+                    agentIds.add(agent.getId());
+                }
+            } else {
+                // status=1 表示按指定智能体绑定，查询该分组绑定的智能体ID
+                List<Long> groupAgentIds = agentGroupMapper.selectAgentIdsByGroupId(group.getId());
+                if (groupAgentIds != null) {
+                    agentIds.addAll(groupAgentIds);
+                }
+            }
+        }
+
+        // 4. 去重后查询智能体详情
+        if (agentIds.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> agentIdList = new ArrayList<>(agentIds);
+        List<CsAgent> agents = csAgentMapper.selectByIds(agentIdList);
+        
+        return agents.stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
     }
 } 

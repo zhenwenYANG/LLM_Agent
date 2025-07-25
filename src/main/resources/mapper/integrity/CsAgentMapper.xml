@@ -62,10 +62,13 @@
         </if>
     </select>
 
-    <select id="selectByIds" resultType="com.llm.nlp.entity.integrity.CsAgent">
-        SELECT id, name FROM cs_agent WHERE id IN
+    <select id="selectByIds" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_agent 
+        WHERE id IN
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
+        ORDER BY update_time DESC
     </select>
 </mapper> 
