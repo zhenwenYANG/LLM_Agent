@@ -46,6 +46,12 @@ public class DeskController {
 
     @Resource
     private CsMiniProgramService csMiniProgramService;
+    
+    @Resource
+    private CsAgentMcpConfigService csAgentMcpConfigService;
+    
+    @Resource
+    private CsAgentModelConfigService csAgentModelConfigService;
 
     @Resource
     private JwtUtil jwtUtil;
@@ -78,6 +84,19 @@ public class DeskController {
                 for (AgentDto agent : userAgents) {
                     DeskDataDto.AgentWithBindingsDto agentWithBindings = new DeskDataDto.AgentWithBindingsDto();
                     BeanUtils.copyProperties(agent, agentWithBindings);
+                    
+                    // 查询智能体绑定的知识库
+                    List<KnowledgeBaseDto> boundKnowledgeBases = agentService.getKnowledgeBasesByAgent(agent.getId());
+                    agentWithBindings.setKnowledgeBases(boundKnowledgeBases);
+                    
+                    // 查询智能体绑定的MCP服务ID列表
+                    List<Long> boundMcpIds = csAgentMcpConfigService.getMcpIdsByAgentId(agent.getId());
+                    agentWithBindings.setMcpIds(boundMcpIds);
+                    
+                    // 查询智能体的模型配置
+                    CsAgentModelConfig modelConfig = csAgentModelConfigService.getByAgentId(agent.getId());
+                    agentWithBindings.setModelConfig(modelConfig);
+                    
                     agentWithBindingsList.add(agentWithBindings);
                 }
             }

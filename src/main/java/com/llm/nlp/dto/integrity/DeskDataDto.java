@@ -4,6 +4,7 @@ import com.llm.nlp.entity.integrity.CsConfig;
 import com.llm.nlp.entity.integrity.CsMcpConfig;
 import com.llm.nlp.entity.integrity.CsMiniProgram;
 import com.llm.nlp.entity.integrity.ProviderModel;
+import com.llm.nlp.entity.integrity.CsAgentModelConfig;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -53,6 +54,21 @@ public class DeskDataDto {
         private String description;
         private String prompt;
         private List<GroupInfo> groups;
+        
+        /**
+         * 智能体绑定的知识库列表
+         */
+        private List<KnowledgeBaseDto> knowledgeBases;
+        
+        /**
+         * 智能体绑定的MCP服务ID列表
+         */
+        private List<Long> mcpIds;
+        
+        /**
+         * 智能体的模型配置
+         */
+        private CsAgentModelConfig modelConfig;
 
         @Data
         public static class GroupInfo {
