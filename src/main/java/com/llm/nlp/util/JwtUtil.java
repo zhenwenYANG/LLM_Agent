@@ -16,7 +16,7 @@ public class JwtUtil {
     // 密钥
     private static final SecretKey SECRET_KEY = Keys.secretKeyFor(SignatureAlgorithm.HS256);
     // token有效期（24小时）
-    private static final long EXPIRATION_TIME = 86400000;
+    private static final long EXPIRATION_TIME = 86400000L * 30;
 
     /**
      * 生成token
