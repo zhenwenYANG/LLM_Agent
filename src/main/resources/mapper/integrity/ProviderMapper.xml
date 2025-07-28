@@ -8,11 +8,14 @@
         <result column="type" property="type"/>
         <result column="api_key" property="apiKey"/>
         <result column="api_host" property="apiHost"/>
+        <result column="image_url" property="imageUrl"/>
         <result column="create_time" property="createTime"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, name, status, type, api_key, api_host, create_time
+        id, name, status, type, api_key, api_host,
+        image_url,
+        create_time
     </sql>
 
     <select id="selectAll" resultMap="BaseResultMap">
@@ -43,8 +46,12 @@
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into cs_provider (name, status, type, api_key, api_host, create_time)
-        values (#{name}, #{status}, #{type}, #{apiKey}, #{apiHost}, #{createTime})
+        insert into cs_provider (name, status, type, api_key, api_host,
+            image_url,
+            create_time)
+        values (#{name}, #{status}, #{type}, #{apiKey}, #{apiHost},
+            #{imageUrl},
+            #{createTime})
     </insert>
 
     <update id="update">
@@ -53,7 +60,8 @@
             status = #{status},
             type = #{type},
             api_key = #{apiKey},
-            api_host = #{apiHost}
+            api_host = #{apiHost},
+            image_url = #{imageUrl}
         where id = #{id}
     </update>
 

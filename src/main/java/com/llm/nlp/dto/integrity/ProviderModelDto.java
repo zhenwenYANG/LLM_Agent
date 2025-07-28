@@ -10,4 +10,5 @@ public class ProviderModelDto {
     private String group;
     private String modelName;
     private String apiKey;
+    private String imageUrl;    // 图片地址
 }

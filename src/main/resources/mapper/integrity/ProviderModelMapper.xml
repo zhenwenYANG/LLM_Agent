@@ -8,11 +8,14 @@
         <result column="group" property="group"/>
         <result column="model_name" property="modelName"/>
         <result column="api_key" property="apiKey"/>
+        <result column="image_url" property="imageUrl"/>
         <result column="create_time" property="createTime"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, provider_id, model_id, `group`, model_name, api_key, create_time
+        id, provider_id, model_id, `group`, model_name, api_key,
+        image_url,
+        create_time
     </sql>
 
     <select id="selectByProviderId" resultMap="BaseResultMap">
@@ -30,8 +33,12 @@
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into cs_provider_model (provider_id, model_id, `group`, model_name, api_key, create_time)
-        values (#{providerId}, #{modelId}, #{group}, #{modelName}, #{apiKey}, #{createTime})
+        insert into cs_provider_model (provider_id, model_id, `group`, model_name, api_key,
+            image_url,
+            create_time)
+        values (#{providerId}, #{modelId}, #{group}, #{modelName}, #{apiKey},
+            #{imageUrl},
+            #{createTime})
     </insert>
 
     <update id="update">
@@ -51,6 +58,9 @@
             </if>
             <if test="apiKey != null">
                 api_key = #{apiKey},
+            </if>
+            <if test="imageUrl != null">
+                image_url = #{imageUrl},
             </if>
         </set>
         where id = #{id}

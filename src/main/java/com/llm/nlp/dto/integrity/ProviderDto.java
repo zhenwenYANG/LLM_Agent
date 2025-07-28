@@ -11,5 +11,6 @@ public class ProviderDto {
     private String type;        // 服务商类型
     private String apiKey;      // API KEY
     private String apiHost;     // API HOST
+    private String imageUrl;    // 图片地址
     private LocalDateTime createTime;
 } 

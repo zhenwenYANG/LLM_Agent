@@ -12,5 +12,6 @@ public class ProviderModel {
     private String group;
     private String modelName;
     private String apiKey;
+    private String imageUrl;    // 图片地址
     private LocalDateTime createTime;
 }
