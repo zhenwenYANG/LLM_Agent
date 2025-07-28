@@ -88,6 +88,7 @@ public class DeskDataDto {
         private String type;
         private String apiKey;
         private String apiHost;
+        private String imageUrl;    // 图片地址
         private LocalDateTime createTime;
 
         /**

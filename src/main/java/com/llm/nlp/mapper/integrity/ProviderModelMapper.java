@@ -22,4 +22,6 @@ public interface ProviderModelMapper {
     List<com.llm.nlp.dto.integrity.ModelDto> queryModelList();
 
     int update(ProviderModel providerModel);
+
+    int deleteByProviderId(Long providerId);
 } 

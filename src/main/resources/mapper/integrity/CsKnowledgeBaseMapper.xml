@@ -114,4 +114,12 @@
         </if>
     </select>
 
+    <!-- 统计模型在知识库中的引用数量 -->
+    <select id="countByModelId" resultType="int">
+        SELECT COUNT(1)
+        FROM cs_knowledge
+        WHERE embed_model_id = #{modelId}
+           OR rerank_model_id = #{modelId}
+    </select>
+
 </mapper> 

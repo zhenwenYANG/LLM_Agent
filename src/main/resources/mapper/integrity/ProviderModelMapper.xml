@@ -70,6 +70,11 @@
         delete from cs_provider_model where id = #{id}
     </delete>
 
+    <!-- 按服务商删除模型 -->
+    <delete id="deleteByProviderId">
+        delete from cs_provider_model where provider_id = #{providerId}
+    </delete>
+
     <!-- 查询所有模型 -->
     <select id="selectAll" resultMap="BaseResultMap">
         select

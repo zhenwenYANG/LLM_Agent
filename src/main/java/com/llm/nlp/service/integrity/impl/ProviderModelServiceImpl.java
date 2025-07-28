@@ -2,6 +2,8 @@ package com.llm.nlp.service.integrity.impl;
 
 import com.llm.nlp.dto.integrity.ProviderModelDto;
 import com.llm.nlp.entity.integrity.ProviderModel;
+import com.llm.nlp.mapper.integrity.CsAgentModelConfigMapper;
+import com.llm.nlp.mapper.integrity.CsKnowledgeBaseMapper;
 import com.llm.nlp.mapper.integrity.ProviderModelMapper;
 import com.llm.nlp.service.integrity.ProviderModelService;
 import jakarta.annotation.Resource;
@@ -19,6 +21,12 @@ public class ProviderModelServiceImpl implements ProviderModelService {
 
     @Resource
     private ProviderModelMapper providerModelMapper;
+    
+    @Resource
+    private CsAgentModelConfigMapper csAgentModelConfigMapper;
+    
+    @Resource
+    private CsKnowledgeBaseMapper csKnowledgeBaseMapper;
 
 
     @Override
@@ -73,5 +81,36 @@ public class ProviderModelServiceImpl implements ProviderModelService {
     @Override
     public List<ProviderModel> getModelList() {
         return providerModelMapper.selectAll();
+    }
+    
+    @Override
+    public List<String> checkModelBindings(Long providerId) {
+        List<String> boundModelNames = new ArrayList<>();
+        
+        // 获取该服务商下所有模型
+        List<ProviderModel> models = providerModelMapper.selectByProviderId(providerId);
+        
+        for (ProviderModel model : models) {
+            // 检查智能体绑定
+            int agentBindCount = csAgentModelConfigMapper.countByModelId(model.getId());
+            // 检查知识库绑定
+            int knowledgeBindCount = csKnowledgeBaseMapper.countByModelId(model.getId());
+            
+            // 如果有任何绑定，就添加模型名到列表
+            if (agentBindCount > 0 || knowledgeBindCount > 0) {
+                boundModelNames.add(model.getModelName());
+            }
+        }
+        
+        return boundModelNames;
+    }
+    
+    @Override
+    @Transactional
+    public boolean deleteByProviderId(Long providerId) {
+        if (providerId == null) {
+            return false;
+        }
+        return providerModelMapper.deleteByProviderId(providerId) > 0;
     }
 } 

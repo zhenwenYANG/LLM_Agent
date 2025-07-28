@@ -42,4 +42,9 @@
             update_time = NOW()
         WHERE agent_id = #{agentId}
     </update>
+
+    <!-- 统计指定模型被智能体绑定数量 -->
+    <select id="countByModelId" resultType="int">
+        SELECT COUNT(1) FROM cs_agent_model_config WHERE model_id = #{modelId}
+    </select>
 </mapper> 

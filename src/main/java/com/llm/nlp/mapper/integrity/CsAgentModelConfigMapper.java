@@ -8,4 +8,5 @@ public interface CsAgentModelConfigMapper {
     CsAgentModelConfig selectByAgentId(Long agentId);
     int insert(CsAgentModelConfig config);
     int update(CsAgentModelConfig config);
+    int countByModelId(Long modelId);
 } 

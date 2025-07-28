@@ -35,4 +35,9 @@ public interface CsKnowledgeBaseMapper {
      * 根据ID列表查询知识库
      */
     List<KnowledgeBaseDto> selectByIds(@Param("ids") List<Long> ids);
+
+    /**
+     * 统计模型在知识库中的引用数量（作为嵌入模型或重排模型）
+     */
+    int countByModelId(@Param("modelId") Long modelId);
 } 

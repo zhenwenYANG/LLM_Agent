@@ -8,6 +8,7 @@ import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/integrity/provider")
@@ -37,7 +38,12 @@ public class ProviderController {
     }
 
     @DeleteMapping("/{id}")
-    public ApiResult<Boolean> deleteProvider(@PathVariable Long id) {
-        return ApiResult.success(providerService.deleteProvider(id));
+    public ApiResult<Map<String, Object>> deleteProvider(@PathVariable Long id) {
+        Map<String, Object> result = providerService.deleteProvider(id);
+        if ((Boolean) result.get("success")) {
+            return ApiResult.success(result);
+        } else {
+            return ApiResult.error((String) result.get("message"));
+        }
     }
 } 
