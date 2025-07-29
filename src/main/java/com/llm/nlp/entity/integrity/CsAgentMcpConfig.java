@@ -7,6 +7,6 @@ import java.time.LocalDateTime;
 public class CsAgentMcpConfig {
     private Long id;
     private Long agentId;
-    private Long mcpId;
+    private String mcpId;
     private LocalDateTime createTime;
 } 

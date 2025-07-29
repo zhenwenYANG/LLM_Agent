@@ -10,9 +10,9 @@ import java.util.List;
 public interface CsAgentMcpConfigMapper {
     int insert(CsAgentMcpConfig config);
 
-    int deleteByAgentAndMcp(@Param("agentId") Long agentId, @Param("mcpId") Long mcpId);
+    int deleteByAgentAndMcp(@Param("agentId") Long agentId, @Param("mcpId") String mcpId);
 
-    List<Long> selectMcpIdsByAgentId(@Param("agentId") Long agentId);
+    List<String> selectMcpIdsByAgentId(@Param("agentId") Long agentId);
 
-    int countByAgentAndMcp(@Param("agentId") Long agentId, @Param("mcpId") Long mcpId);
+    int countByAgentAndMcp(@Param("agentId") Long agentId, @Param("mcpId") String mcpId);
 } 

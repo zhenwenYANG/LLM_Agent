@@ -63,7 +63,7 @@ public class DeskDataDto {
         /**
          * 智能体绑定的MCP服务ID列表
          */
-        private List<Long> mcpIds;
+        private List<String> mcpIds;
         
         /**
          * 智能体的模型配置

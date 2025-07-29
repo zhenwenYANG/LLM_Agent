@@ -16,7 +16,7 @@ public class CsAgentMcpConfigServiceImpl implements CsAgentMcpConfigService {
 
     @Override
     @Transactional
-    public void bind(Long agentId, Long mcpId) {
+    public void bind(Long agentId, String mcpId) {
         if (mapper.countByAgentAndMcp(agentId, mcpId) == 0) {
             com.llm.nlp.entity.integrity.CsAgentMcpConfig cfg = new com.llm.nlp.entity.integrity.CsAgentMcpConfig();
             cfg.setAgentId(agentId);
@@ -27,12 +27,12 @@ public class CsAgentMcpConfigServiceImpl implements CsAgentMcpConfigService {
 
     @Override
     @Transactional
-    public void unbind(Long agentId, Long mcpId) {
+    public void unbind(Long agentId, String mcpId) {
         mapper.deleteByAgentAndMcp(agentId, mcpId);
     }
 
     @Override
-    public List<Long> getMcpIdsByAgentId(Long agentId) {
+    public List<String> getMcpIdsByAgentId(Long agentId) {
         return mapper.selectMcpIdsByAgentId(agentId);
     }
 } 

@@ -23,7 +23,7 @@
           AND mcp_id = #{mcpId}
     </delete>
 
-    <select id="selectMcpIdsByAgentId" resultType="java.lang.Long">
+    <select id="selectMcpIdsByAgentId" resultType="java.lang.String">
         SELECT mcp_id
         FROM cs_agent_mcp_config
         WHERE agent_id = #{agentId}

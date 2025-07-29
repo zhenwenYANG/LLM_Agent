@@ -90,7 +90,7 @@ public class DeskController {
                     agentWithBindings.setKnowledgeBases(boundKnowledgeBases);
                     
                     // 查询智能体绑定的MCP服务ID列表
-                    List<Long> boundMcpIds = csAgentMcpConfigService.getMcpIdsByAgentId(agent.getId());
+                    List<String> boundMcpIds = csAgentMcpConfigService.getMcpIdsByAgentId(agent.getId());
                     agentWithBindings.setMcpIds(boundMcpIds);
                     
                     // 查询智能体的模型配置
