@@ -40,3 +40,9 @@ minio:
   access-key: 0Av3PU4Zp3mt4a56qNSF
   secret-key: nLPVdOKjQ0QuvDl5oY9TC8dOoq8a8YRjo0zKibWG
   bucket: llmdesk
+
+
+# JWT 配置
+jwt:
+  secret: ChangeMeToYourOwnRandomSecretKeyChangeMe1234567890
+  expire: 2592000000  # 30 天，单位毫秒

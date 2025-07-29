@@ -11,6 +11,7 @@ import com.llm.nlp.service.integrity.GroupService;
 import com.llm.nlp.service.integrity.UserService;
 import com.llm.nlp.util.AESUtil;
 import com.llm.nlp.util.JwtUtil;
+import com.llm.nlp.service.integrity.UserTokenService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import org.casbin.casdoor.entity.CasdoorUser;
@@ -41,6 +42,9 @@ public class UserController {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private UserTokenService userTokenService;
+
     @Resource
     private CasdoorAuthService casdoorAuthService;
 
@@ -54,10 +58,22 @@ public class UserController {
     public ApiResult<Map<String, Object>> login(@RequestBody LoginDto loginDto) {
         try {
             UserWithGroupDto user = userService.login(loginDto);
-            // 生成token
-            String token = jwtUtil.generateToken(user.getUsername(), user.getId());
+            // 查询是否已有有效 token
+            com.llm.nlp.entity.integrity.UserToken existing = userTokenService.getValidToken(user.getId());
+            String token;
+            if (existing != null) {
+                token = existing.getToken();
+            } else {
+                // 生成新的 token
+                token = jwtUtil.generateToken(user.getUsername(), user.getId());
+                java.time.LocalDateTime expireTime = java.time.LocalDateTime.now()
+                        .plus(java.time.Duration.ofMillis(jwtUtil.getExpirationTime()));
+                // 移除历史 token 后保存
+                userTokenService.deleteTokensByUserId(user.getId());
+                userTokenService.saveToken(user.getId(), token, expireTime);
+            }
 
-            // 返回用户信息和token
+            // 返回用户信息和 token
             Map<String, Object> result = new HashMap<>();
             result.put("user", user);
             result.put("token", token);
@@ -292,5 +308,18 @@ public class UserController {
             logger.error("Casdoor token处理失败", e);
             return ApiResult.error("登录失败: " + e.getMessage());
         }
+    }
+
+    /**
+     * 退出登录
+     */
+    @PostMapping("/logout")
+    public ApiResult<Boolean> logout(jakarta.servlet.http.HttpServletRequest request) {
+        String token = request.getHeader("Authorization");
+        if (token != null && token.startsWith("Bearer ")) {
+            token = token.substring(7);
+            userTokenService.deleteToken(token);
+        }
+        return ApiResult.success(true, "退出成功");
     }
 } 
