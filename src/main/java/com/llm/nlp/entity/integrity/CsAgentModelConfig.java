@@ -23,6 +23,8 @@ public class CsAgentModelConfig {
 
     private String customParams;  // 自定义参数，JSON格式
 
+    private String model; // 对应cs_provider_model表的model_id，用于标识模型字符串
+
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 } 

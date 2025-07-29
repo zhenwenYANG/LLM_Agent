@@ -11,12 +11,17 @@
         <result column="max_tokens" property="maxTokens"/>
         <result column="stream_output" property="streamOutput"/>
         <result column="custom_params" property="customParams"/>
+        <!-- 新增映射：模型字符串标识 -->
+        <result column="model" property="model"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <select id="selectByAgentId" resultMap="BaseResultMap">
-        SELECT * FROM cs_agent_model_config WHERE agent_id = #{agentId}
+        SELECT camc.*, cpm.model_id AS model
+        FROM cs_agent_model_config camc
+        LEFT JOIN cs_provider_model cpm ON camc.model_id = cpm.id
+        WHERE camc.agent_id = #{agentId}
     </select>
 
     <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsAgentModelConfig">
