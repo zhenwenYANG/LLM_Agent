@@ -296,7 +296,19 @@ public class UserController {
             }
 
             // 生成本地系统的JWT token
-            String token = jwtUtil.generateToken(localUser.getUsername(), localUser.getId());
+            // 查询是否已有有效 token
+            com.llm.nlp.entity.integrity.UserToken existing = userTokenService.getValidToken(localUser.getId());
+            String token;
+            if (existing != null) {
+                token = existing.getToken();
+            } else {
+                token = jwtUtil.generateToken(localUser.getUsername(), localUser.getId());
+                java.time.LocalDateTime expireTime = java.time.LocalDateTime.now()
+                        .plus(java.time.Duration.ofMillis(jwtUtil.getExpirationTime()));
+                // 移除历史 token 后保存
+                userTokenService.deleteTokensByUserId(localUser.getId());
+                userTokenService.saveToken(localUser.getId(), token, expireTime);
+            }
 
             // 返回用户信息和token
             Map<String, Object> result = new HashMap<>();
