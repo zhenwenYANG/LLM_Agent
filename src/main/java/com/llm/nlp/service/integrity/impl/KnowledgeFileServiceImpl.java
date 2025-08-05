@@ -206,4 +206,21 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         }
         return result;
     }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
+    public String updateGraphmlPath(Long id, String graphmlPath) {
+        if (id == null) {
+            return "文件ID不能为空";
+        }
+        if (graphmlPath == null || graphmlPath.isBlank()) {
+            return "graphmlPath不能为空";
+        }
+        CsKnowledgeFile file = knowledgeFileMapper.selectById(id);
+        if (file == null) {
+            return "记录不存在";
+        }
+        knowledgeFileMapper.updateGraphmlPath(id, graphmlPath);
+        return null;
+    }
 } 

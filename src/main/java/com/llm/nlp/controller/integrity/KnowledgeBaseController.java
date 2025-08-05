@@ -51,7 +51,7 @@ public class KnowledgeBaseController {
      */
     @PostMapping
     public ApiResult<Boolean> addKnowledgeBase(jakarta.servlet.http.HttpServletRequest request,
-                                                @RequestBody KnowledgeBaseDto dto) {
+                                               @RequestBody KnowledgeBaseDto dto) {
         try {
             // 如果前端未传 userId，尝试从 token 获取
             if (dto.getUserId() == null) {
@@ -100,7 +100,7 @@ public class KnowledgeBaseController {
      */
     @PostMapping("/file/upload")
     public ApiResult<KnowledgeFileDto> uploadKnowledgeFile(@RequestParam("knowledgeBaseId") Long knowledgeBaseId,
-                                                 @RequestParam("file") MultipartFile file) {
+                                                @RequestParam("file") MultipartFile file) {
         try {
             KnowledgeFileDto dto = knowledgeFileService.uploadKnowledgeFile(knowledgeBaseId, file);
             return ApiResult.success(dto, "上传成功");
@@ -110,7 +110,7 @@ public class KnowledgeBaseController {
     }
 
     /**
-     * 根据知识库ID获取文件列表
+     * 删除知识库文件
      */
     @DeleteMapping("/file/{id}")
     public ApiResult<Boolean> deleteKnowledgeFile(@PathVariable Long id) {
@@ -122,6 +122,9 @@ public class KnowledgeBaseController {
         }
     }
 
+    /**
+     * 根据知识库ID获取文件列表
+     */
     @GetMapping("/file/list")
     public ApiResult<List<KnowledgeFileDto>> listKnowledgeFiles(@RequestParam("knowledgeBaseId") Long knowledgeBaseId) {
         try {
@@ -131,4 +134,17 @@ public class KnowledgeBaseController {
             return ApiResult.error("查询失败：" + e.getMessage());
         }
     }
-} 
+
+    /**
+     * 更新知识库文件的 GraphML 路径
+     */
+    @PutMapping("/file/graphml")
+    public ApiResult<Boolean> updateKnowledgeFileGraphmlPath(@RequestBody KnowledgeFileDto dto) {
+        try {
+            String err = knowledgeFileService.updateGraphmlPath(dto.getId(), dto.getGraphmlPath());
+            return err == null ? ApiResult.success(true, "更新成功") : ApiResult.error(err);
+        } catch (Exception e) {
+            return ApiResult.error("更新失败：" + e.getMessage());
+        }
+    }
+}

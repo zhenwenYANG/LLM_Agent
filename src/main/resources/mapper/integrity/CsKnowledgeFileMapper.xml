@@ -50,4 +50,11 @@
         ORDER BY create_time DESC
     </select>
 
-</mapper> 
+    <!-- 更新 graphml_path -->
+    <update id="updateGraphmlPath">
+        UPDATE cs_knowledge_file
+        SET graphml_path = #{graphmlPath}
+        WHERE id = #{id}
+    </update>
+
+</mapper>
