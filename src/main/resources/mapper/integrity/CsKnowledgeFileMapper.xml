@@ -30,6 +30,18 @@
             #{minerId}, #{pdfLayoutPath}, #{contentBlockPath}, #{enhanceLayoutPath}, #{contentListPath}, #{markdownPath}, #{graphmlPath})
     </insert>
 
+    <!-- 根据主键查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_knowledge_file
+        WHERE id = #{id}
+    </select>
+
+    <!-- 删除 -->
+    <delete id="deleteById">
+        DELETE FROM cs_knowledge_file WHERE id = #{id}
+    </delete>
+
     <!-- 根据知识库查询文件列表 -->
     <select id="selectByKnowledgeBaseId" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>

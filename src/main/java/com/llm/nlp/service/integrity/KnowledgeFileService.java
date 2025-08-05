@@ -14,4 +14,9 @@ public interface KnowledgeFileService {
     com.llm.nlp.dto.integrity.KnowledgeFileDto uploadKnowledgeFile(Long knowledgeBaseId, MultipartFile file) throws Exception;
 
     java.util.List<com.llm.nlp.dto.integrity.KnowledgeFileDto> getFiles(Long knowledgeBaseId);
+
+    /**
+     * 删除知识库文件（数据库记录 + MinIO 对象）
+     */
+    boolean deleteKnowledgeFile(Long id) throws Exception;
 } 

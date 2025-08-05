@@ -90,6 +90,16 @@ public class KnowledgeBaseController {
     /**
      * 根据知识库ID获取文件列表
      */
+    @DeleteMapping("/file/{id}")
+    public ApiResult<Boolean> deleteKnowledgeFile(@PathVariable Long id) {
+        try {
+            boolean ok = knowledgeFileService.deleteKnowledgeFile(id);
+            return ok ? ApiResult.success(true, "删除成功") : ApiResult.error("记录不存在");
+        } catch (Exception e) {
+            return ApiResult.error("删除失败：" + e.getMessage());
+        }
+    }
+
     @GetMapping("/file/list")
     public ApiResult<List<KnowledgeFileDto>> listKnowledgeFiles(@RequestParam("knowledgeBaseId") Long knowledgeBaseId) {
         try {

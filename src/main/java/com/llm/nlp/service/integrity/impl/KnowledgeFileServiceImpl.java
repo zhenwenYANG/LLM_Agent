@@ -20,6 +20,8 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
     private MinioService minioService;
     @Resource
     private CsKnowledgeFileMapper knowledgeFileMapper;
+    @Resource
+    private com.llm.nlp.config.MinerUProperties minerUProperties;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -71,7 +73,7 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         headers.setContentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA);
         org.springframework.http.HttpEntity<org.springframework.util.MultiValueMap<String, Object>> requestEntity = new org.springframework.http.HttpEntity<>(body, headers);
 
-        String uploadApi = "https://llmapi.jszfti.com/minerU/upload";
+        String uploadApi = minerUProperties.getBaseUrl() + minerUProperties.getUploadPath();
         com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         java.util.Map<String, Object> uploadResp = restTemplate.postForObject(uploadApi, requestEntity, java.util.Map.class);
         if (uploadResp == null || Boolean.FALSE.equals(uploadResp.get("success"))) {
@@ -80,7 +82,7 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         String minerId = (String) uploadResp.get("output_id");
 
         // 3. 依次调用 5 个接口获取 JSON 结果
-        String prefixUrl = "https://llmapi.jszfti.com/minerU/";
+        String prefixUrl = minerUProperties.getBaseUrl() + "/";
         java.util.Map<String, String> apiMap = new java.util.LinkedHashMap<>();
         apiMap.put("pdf_layout_path", "get_layout_pdf/" + minerId);
         apiMap.put("content_block_path", "get_middle_json/" + minerId);
@@ -152,6 +154,45 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         com.llm.nlp.dto.integrity.KnowledgeFileDto dto = new com.llm.nlp.dto.integrity.KnowledgeFileDto();
         org.springframework.beans.BeanUtils.copyProperties(record, dto);
         return dto;
+    }
+
+    @Override
+    public boolean deleteKnowledgeFile(Long id) throws Exception {
+        CsKnowledgeFile file = knowledgeFileMapper.selectById(id);
+        if (file == null) {
+            return false;
+        }
+        // 调用 MinerU 删除远端文件
+        if (file.getMinerId() != null && !file.getMinerId().isBlank()) {
+            String deleteApi = minerUProperties.getBaseUrl() + minerUProperties.getDeletePathPrefix() + file.getMinerId();
+            try {
+                new org.springframework.web.client.RestTemplate().delete(deleteApi);
+            } catch (Exception ignore) {
+                // 远端文件删除失败不影响本地清理
+            }
+        }
+
+        // 删除 MinIO 上对象
+        java.util.List<String> urls = java.util.Arrays.asList(
+                file.getFilePath(),
+                file.getPdfLayoutPath(),
+                file.getContentBlockPath(),
+                file.getEnhanceLayoutPath(),
+                file.getContentListPath(),
+                file.getMarkdownPath(),
+                file.getGraphmlPath()
+        );
+        for (String url : urls) {
+            if (url != null && !url.isBlank()) {
+                try {
+                    minioService.deleteObjectByUrl(url);
+                } catch (Exception ignore) {
+                    // 记录日志，继续删除其他文件
+                }
+            }
+        }
+        knowledgeFileMapper.deleteById(id);
+        return true;
     }
 
     @Override

@@ -46,3 +46,9 @@ minio:
 jwt:
   secret: ChangeMeToYourOwnRandomSecretKeyChangeMe1234567890
   expire: 2592000000  # 30 天，单位毫秒
+
+# MinerU 第三方接口配置
+mineru:
+  base-url: https://llmapi.jszfti.com/minerU
+  upload-path: /upload
+  delete-path-prefix: /delete_file/

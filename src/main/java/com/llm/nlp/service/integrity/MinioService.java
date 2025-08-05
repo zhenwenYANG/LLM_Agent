@@ -70,6 +70,21 @@ public class MinioService {
         return getPublicObjectUrl(objectName);
     }
 
+    public void deleteObjectByUrl(String fileUrl) throws Exception {
+        if (fileUrl == null || fileUrl.isBlank()) {
+            return;
+        }
+        String prefix = endpoint + "/" + bucketName + "/";
+        if (!fileUrl.startsWith(prefix)) {
+            return; // 非本桶文件忽略
+        }
+        String objectName = fileUrl.substring(prefix.length());
+        minioClient.removeObject(io.minio.RemoveObjectArgs.builder()
+                .bucket(bucketName)
+                .object(objectName)
+                .build());
+    }
+
     private String getFileExtension(String fileName) {
         if (fileName == null || !fileName.contains(".")) {
             return "";
