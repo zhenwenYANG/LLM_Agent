@@ -45,7 +45,7 @@ public class MinioService {
         // 生成 UUID 文件名
         String uuid = UUID.randomUUID().toString();
         String fileExtension = getFileExtension(file.getOriginalFilename());
-        String objectName = "knowledge_file" + "/" + DateUtils.today() + "/" + uuid + fileExtension;
+        String objectName = "knowledge_file/source_file" + "/" + DateUtils.today() + "/" + uuid + fileExtension;
 
         // 上传文件
         minioClient.putObject(PutObjectArgs.builder()
@@ -56,6 +56,17 @@ public class MinioService {
                 .build());
 
         // 返回访问地址
+        return getPublicObjectUrl(objectName);
+    }
+
+    public String uploadBytes(byte[] data, String objectName, String contentType) throws Exception {
+        java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(data);
+        minioClient.putObject(PutObjectArgs.builder()
+                .bucket(bucketName)
+                .object(objectName)
+                .contentType(contentType)
+                .stream(bais, data.length, -1)
+                .build());
         return getPublicObjectUrl(objectName);
     }
 

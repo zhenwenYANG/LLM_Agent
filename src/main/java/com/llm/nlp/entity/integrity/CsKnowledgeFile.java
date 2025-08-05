@@ -17,4 +17,18 @@ public class CsKnowledgeFile {
     private Double fileSize;
     /** 上传时间 */
     private LocalDateTime createTime;
+    /** minerID */
+    private String minerId;
+    /** PDF 布局路径 */
+    private String pdfLayoutPath;
+    /** 内容块路径 */
+    private String contentBlockPath;
+    /** 增强布局路径 */
+    private String enhanceLayoutPath;
+    /** 内容列表路径 */
+    private String contentListPath;
+    /** Markdown 路径 */
+    private String markdownPath;
+    /** GraphML 路径（预留） */
+    private String graphmlPath;
 } 

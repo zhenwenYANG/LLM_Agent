@@ -23,12 +23,114 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public String uploadKnowledgeFile(Long knowledgeBaseId, MultipartFile file) throws Exception {
+    public com.llm.nlp.dto.integrity.KnowledgeFileDto uploadKnowledgeFile(Long knowledgeBaseId, MultipartFile file) throws Exception {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("上传文件不能为空");
         }
+        // 校验文件格式：仅支持 PDF、PNG、JPG、JPEG
+        String originalName = file.getOriginalFilename();
+        if (originalName == null || !originalName.contains(".")) {
+            throw new IllegalArgumentException("文件格式不受支持");
+        }
+        String extName = originalName.substring(originalName.lastIndexOf('.') + 1).toLowerCase();
+        java.util.Set<String> allowed = java.util.Set.of("pdf", "png", "jpg", "jpeg");
+        if (!allowed.contains(extName)) {
+            throw new IllegalArgumentException("仅支持上传 PDF、PNG、JPG、JPEG 格式文件");
+        }
+        // 1. 上传源文件到 MinIO（knowledge_file/source_file 前缀）
         String objectUrl = minioService.uploadKnowledgeFile(file);
 
+        // 2. 调用第三方接口进行文件解析
+        // 使用 Apache HttpClient 设置更长超时，避免大文件解析超时
+        org.apache.hc.core5.util.Timeout timeout10s = org.apache.hc.core5.util.Timeout.ofSeconds(10);
+        org.apache.hc.core5.util.Timeout timeout10min = org.apache.hc.core5.util.Timeout.ofMinutes(10);
+        org.apache.hc.client5.http.config.RequestConfig config = org.apache.hc.client5.http.config.RequestConfig.custom()
+                .setConnectTimeout(timeout10s)              // 10 秒建立连接
+                .setConnectionRequestTimeout(timeout10s)    // 连接池超时
+                .setResponseTimeout(timeout10min)            // 10 分钟读取超时
+                .build();
+        org.apache.hc.client5.http.impl.classic.CloseableHttpClient httpClient = org.apache.hc.client5.http.impl.classic.HttpClients.custom()
+                .setDefaultRequestConfig(config)
+                .build();
+        org.springframework.http.client.HttpComponentsClientHttpRequestFactory requestFactory = new org.springframework.http.client.HttpComponentsClientHttpRequestFactory(httpClient);
+        org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate(requestFactory);
+        org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
+        body.add("file", new org.springframework.core.io.ByteArrayResource(file.getBytes()) {
+            @Override
+            public String getFilename() {
+                return file.getOriginalFilename();
+            }
+        });
+        body.add("lang", "ch");
+        body.add("method", "auto");
+        body.add("backend", "pipeline");
+        body.add("formula", "true");
+        body.add("table", "true");
+
+        org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+        headers.setContentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA);
+        org.springframework.http.HttpEntity<org.springframework.util.MultiValueMap<String, Object>> requestEntity = new org.springframework.http.HttpEntity<>(body, headers);
+
+        String uploadApi = "https://llmapi.jszfti.com/minerU/upload";
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        java.util.Map<String, Object> uploadResp = restTemplate.postForObject(uploadApi, requestEntity, java.util.Map.class);
+        if (uploadResp == null || Boolean.FALSE.equals(uploadResp.get("success"))) {
+            throw new RuntimeException("文件解析失败");
+        }
+        String minerId = (String) uploadResp.get("output_id");
+
+        // 3. 依次调用 5 个接口获取 JSON 结果
+        String prefixUrl = "https://llmapi.jszfti.com/minerU/";
+        java.util.Map<String, String> apiMap = new java.util.LinkedHashMap<>();
+        apiMap.put("pdf_layout_path", "get_layout_pdf/" + minerId);
+        apiMap.put("content_block_path", "get_middle_json/" + minerId);
+        apiMap.put("enhance_layout_path", "get_enhanced_layout/" + minerId);
+        apiMap.put("content_list_path", "get_content_list/" + minerId);
+        apiMap.put("markdown_path", "view_markdown/" + minerId);
+
+        java.util.Map<String, String> pathMap = new java.util.HashMap<>();
+        for (java.util.Map.Entry<String, String> entry : apiMap.entrySet()) {
+            String key = entry.getKey();
+            String apiPath = prefixUrl + entry.getValue();
+
+            // 直接获取字符串结果，方便后续判断
+            String respStr = restTemplate.getForObject(apiPath, String.class);
+            if (respStr == null) {
+                throw new RuntimeException("调用接口" + apiPath + " 失败");
+            }
+
+            byte[] data;
+            String contentType;
+            String ext;
+
+            com.fasterxml.jackson.databind.JsonNode rootNode = mapper.readTree(respStr);
+            if ("markdown_path".equals(key)) {
+                // markdown 专用
+                String mdContent;
+                if (rootNode.has("markdown")) {
+                    mdContent = rootNode.get("markdown").asText();
+                } else if (rootNode.has("md_data")) {
+                    mdContent = rootNode.get("md_data").asText();
+                } else {
+                    mdContent = respStr;
+                }
+                data = mdContent.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                contentType = "text/markdown";
+                ext = ".md";
+            } else {
+                // 其余统一按 JSON 保存
+                data = respStr.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                contentType = "application/json";
+                ext = ".json";
+            }
+
+            // 路径 knowledge_file/miner_file/<minerId>/<key>.<ext>
+            String objectName = String.format("knowledge_file/miner_file/%s/%s%s", minerId, key, ext);
+            String url = minioService.uploadBytes(data, objectName, contentType);
+            pathMap.put(key, url);
+        }
+
+        // 4. 组装实体并入库
         CsKnowledgeFile record = new CsKnowledgeFile();
         record.setKnowledgeBaseId(knowledgeBaseId);
         record.setFileName(file.getOriginalFilename());
@@ -37,9 +139,19 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         double sizeKb = file.getSize() / 1024.0;
         java.math.BigDecimal bd = new java.math.BigDecimal(sizeKb).setScale(2, java.math.RoundingMode.HALF_UP);
         record.setFileSize(bd.doubleValue());
+        record.setMinerId(minerId);
+        record.setPdfLayoutPath(pathMap.get("pdf_layout_path"));
+        record.setContentBlockPath(pathMap.get("content_block_path"));
+        record.setEnhanceLayoutPath(pathMap.get("enhance_layout_path"));
+        record.setContentListPath(pathMap.get("content_list_path"));
+        record.setMarkdownPath(pathMap.get("markdown_path"));
+        // graphmlPath 预留为空
 
         knowledgeFileMapper.insert(record);
-        return objectUrl;
+        // 转换为 DTO 返回
+        com.llm.nlp.dto.integrity.KnowledgeFileDto dto = new com.llm.nlp.dto.integrity.KnowledgeFileDto();
+        org.springframework.beans.BeanUtils.copyProperties(record, dto);
+        return dto;
     }
 
     @Override

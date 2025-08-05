@@ -77,11 +77,11 @@ public class KnowledgeBaseController {
      * 知识库文件上传
      */
     @PostMapping("/file/upload")
-    public ApiResult<String> uploadKnowledgeFile(@RequestParam("knowledgeBaseId") Long knowledgeBaseId,
+    public ApiResult<KnowledgeFileDto> uploadKnowledgeFile(@RequestParam("knowledgeBaseId") Long knowledgeBaseId,
                                                  @RequestParam("file") MultipartFile file) {
         try {
-            String path = knowledgeFileService.uploadKnowledgeFile(knowledgeBaseId, file);
-            return ApiResult.success(path, "上传成功");
+            KnowledgeFileDto dto = knowledgeFileService.uploadKnowledgeFile(knowledgeBaseId, file);
+            return ApiResult.success(dto, "上传成功");
         } catch (Exception e) {
             return ApiResult.error("上传失败：" + e.getMessage());
         }

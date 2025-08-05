@@ -11,4 +11,11 @@ public class KnowledgeFileDto {
     private String filePath;
     private Double fileSize; // KB
     private LocalDateTime createTime;
+    private String minerId;
+    private String pdfLayoutPath;
+    private String contentBlockPath;
+    private String enhanceLayoutPath;
+    private String contentListPath;
+    private String markdownPath;
+    private String graphmlPath;
 } 

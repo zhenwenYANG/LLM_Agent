@@ -9,16 +9,25 @@
         <result column="file_path" property="filePath"/>
         <result column="file_size" property="fileSize"/>
         <result column="create_time" property="createTime"/>
+        <result column="miner_id" property="minerId"/>
+        <result column="pdf_layout_path" property="pdfLayoutPath"/>
+        <result column="content_block_path" property="contentBlockPath"/>
+        <result column="enhance_layout_path" property="enhanceLayoutPath"/>
+        <result column="content_list_path" property="contentListPath"/>
+        <result column="markdown_path" property="markdownPath"/>
+        <result column="graphml_path" property="graphmlPath"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, knowledge_base_id, file_name, file_path, file_size, create_time
+        id, knowledge_base_id, file_name, file_path, file_size, create_time, miner_id, pdf_layout_path, content_block_path, enhance_layout_path, content_list_path, markdown_path, graphml_path
     </sql>
 
     <!-- 插入 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO cs_knowledge_file (knowledge_base_id, file_name, file_path, file_size, create_time)
-        VALUES (#{knowledgeBaseId}, #{fileName}, #{filePath}, #{fileSize}, #{createTime})
+        INSERT INTO cs_knowledge_file (knowledge_base_id, file_name, file_path, file_size, create_time,
+            miner_id, pdf_layout_path, content_block_path, enhance_layout_path, content_list_path, markdown_path, graphml_path)
+        VALUES (#{knowledgeBaseId}, #{fileName}, #{filePath}, #{fileSize}, #{createTime},
+            #{minerId}, #{pdfLayoutPath}, #{contentBlockPath}, #{enhanceLayoutPath}, #{contentListPath}, #{markdownPath}, #{graphmlPath})
     </insert>
 
     <!-- 根据知识库查询文件列表 -->

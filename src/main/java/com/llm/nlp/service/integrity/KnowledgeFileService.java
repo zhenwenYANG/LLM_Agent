@@ -11,7 +11,7 @@ public interface KnowledgeFileService {
      * @return 文件在 MinIO 上的访问路径
      * @throws Exception 异常
      */
-    String uploadKnowledgeFile(Long knowledgeBaseId, MultipartFile file) throws Exception;
+    com.llm.nlp.dto.integrity.KnowledgeFileDto uploadKnowledgeFile(Long knowledgeBaseId, MultipartFile file) throws Exception;
 
     java.util.List<com.llm.nlp.dto.integrity.KnowledgeFileDto> getFiles(Long knowledgeBaseId);
 } 
