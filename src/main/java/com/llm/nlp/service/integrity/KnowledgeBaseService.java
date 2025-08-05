@@ -32,5 +32,5 @@ public interface KnowledgeBaseService {
      * @param name 名称
      * @return 列表
      */
-    List<KnowledgeBaseDto> getKnowledgeBases(String name);
+    List<KnowledgeBaseDto> getKnowledgeBases(String name, Long userId);
 } 

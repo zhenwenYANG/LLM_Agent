@@ -26,5 +26,6 @@ public class KnowledgeBaseDto {
     /** 分块重叠大小 */
     private Integer overlap;
     private String description;
+    private Long userId;
     private LocalDateTime createTime;
 } 

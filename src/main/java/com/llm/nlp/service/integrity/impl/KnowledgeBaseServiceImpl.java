@@ -19,6 +19,9 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
     @Resource
     private CsKnowledgeBaseMapper knowledgeBaseMapper;
 
+    @Resource
+    private com.llm.nlp.mapper.integrity.CsKnowledgeFileMapper knowledgeFileMapper;
+
     @Override
     @Transactional
     public String addKnowledgeBase(KnowledgeBaseDto dto) {
@@ -60,11 +63,15 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
         if (id == null) {
             return "ID 不能为空";
         }
+        // 校验是否已绑定文件
+        if (knowledgeFileMapper.selectByKnowledgeBaseId(id).size() > 0) {
+            return "该知识库已绑定文件，无法删除";
+        }
         return knowledgeBaseMapper.deleteById(id) > 0 ? null : "删除失败";
     }
 
     @Override
-    public List<KnowledgeBaseDto> getKnowledgeBases(String name) {
-        return knowledgeBaseMapper.selectAll(name);
+    public List<KnowledgeBaseDto> getKnowledgeBases(String name, Long userId) {
+        return knowledgeBaseMapper.selectAll(name, userId);
     }
 } 

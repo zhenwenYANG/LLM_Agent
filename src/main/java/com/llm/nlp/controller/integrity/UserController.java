@@ -268,7 +268,7 @@ public class UserController {
                 newUser.setEmail(casdoorUser.getEmail());
                 newUser.setStatus(0);
                 // 使用Casdoor用户ID作为密码
-                newUser.setPassword(AESUtil.encrypt("Aa1234567890"));
+                newUser.setPassword("Aa1234567890");
                 newUser.setDisplayName(casdoorUser.getDisplayName());
                 
                 // 查找默认分组并绑定

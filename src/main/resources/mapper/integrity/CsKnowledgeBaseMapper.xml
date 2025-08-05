@@ -11,11 +11,12 @@
         <result column="chunk" property="chunk"/>
         <result column="overlap" property="overlap"/>
         <result column="description" property="description"/>
+        <result column="user_id" property="userId"/>
         <result column="create_time" property="createTime"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, name, embed_model_id, rerank_model_id, chunk, overlap, description, create_time
+        id, user_id, name, embed_model_id, rerank_model_id, chunk, overlap, description, create_time
     </sql>
 
     <!-- 查询列表，关联模型信息 -->
@@ -23,6 +24,7 @@
         select
             kb.id,
             kb.name,
+            kb.user_id          as userId,
             kb.embed_model_id   as embedModelId,
             ep.id               as embedProviderId,
             ep.name             as embedProvider,
@@ -42,9 +44,13 @@
             left join cs_provider ep       on ep.id = em.provider_id
             left join cs_provider_model rm on rm.id = kb.rerank_model_id
             left join cs_provider rp       on rp.id = rm.provider_id
+            left join cs_user u          on u.id = kb.user_id
         <where>
             <if test="name != null and name != ''">
                 kb.name like concat('%', #{name}, '%')
+            </if>
+            <if test="userId != null">
+                and (kb.user_id = #{userId} or u.is_admin = 0)
             </if>
         </where>
         order by kb.create_time desc
@@ -55,6 +61,7 @@
         select
             kb.id,
             kb.name,
+            kb.user_id          as userId,
             kb.embed_model_id   as embedModelId,
             ep.id               as embedProviderId,
             ep.name             as embedProvider,
@@ -74,6 +81,7 @@
             left join cs_provider ep       on ep.id = em.provider_id
             left join cs_provider_model rm on rm.id = kb.rerank_model_id
             left join cs_provider rp       on rp.id = rm.provider_id
+            left join cs_user u          on u.id = kb.user_id
         where kb.id in
         <foreach collection="ids" item="id" open="(" separator="," close=")">
             #{id}
@@ -83,8 +91,8 @@
 
     <!-- 插入 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        insert into cs_knowledge (name, embed_model_id, rerank_model_id, chunk, overlap, description, create_time)
-        values (#{name}, #{embedModelId}, #{rerankModelId}, #{chunk}, #{overlap}, #{description}, #{createTime})
+        insert into cs_knowledge (user_id, name, embed_model_id, rerank_model_id, chunk, overlap, description, create_time)
+        values (#{userId}, #{name}, #{embedModelId}, #{rerankModelId}, #{chunk}, #{overlap}, #{description}, #{createTime})
     </insert>
 
     <!-- 更新 -->

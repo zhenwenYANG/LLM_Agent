@@ -17,6 +17,9 @@ public class KnowledgeBaseController {
     private final KnowledgeBaseService knowledgeBaseService;
     private final KnowledgeFileService knowledgeFileService;
 
+    @jakarta.annotation.Resource
+    private com.llm.nlp.util.JwtUtil jwtUtil;
+
     public KnowledgeBaseController(KnowledgeBaseService knowledgeBaseService, KnowledgeFileService knowledgeFileService) {
         this.knowledgeBaseService = knowledgeBaseService;
         this.knowledgeFileService = knowledgeFileService;
@@ -26,9 +29,18 @@ public class KnowledgeBaseController {
      * 查询知识库列表（可根据名称模糊搜索）
      */
     @GetMapping("/list")
-    public ApiResult<List<KnowledgeBaseDto>> getKnowledgeBases(@RequestParam(value = "name", required = false) String name) {
+    public ApiResult<List<KnowledgeBaseDto>> getKnowledgeBases(jakarta.servlet.http.HttpServletRequest request,
+                                                               @RequestParam(value = "name", required = false) String name) {
         try {
-            return ApiResult.success(knowledgeBaseService.getKnowledgeBases(name));
+            // 解析当前登录用户ID
+            String token = request.getHeader("Authorization");
+            Long userId = 0L;
+            if (token != null && token.startsWith("Bearer ")) {
+                token = token.substring(7);
+                io.jsonwebtoken.Claims claims = jwtUtil.getClaimsFromToken(token);
+                userId = Long.parseLong(claims.get("userId").toString());
+            }
+            return ApiResult.success(knowledgeBaseService.getKnowledgeBases(name, userId));
         } catch (Exception e) {
             return ApiResult.error("获取知识库列表失败：" + e.getMessage());
         }
@@ -38,8 +50,18 @@ public class KnowledgeBaseController {
      * 新增知识库
      */
     @PostMapping
-    public ApiResult<Boolean> addKnowledgeBase(@RequestBody KnowledgeBaseDto dto) {
+    public ApiResult<Boolean> addKnowledgeBase(jakarta.servlet.http.HttpServletRequest request,
+                                                @RequestBody KnowledgeBaseDto dto) {
         try {
+            // 如果前端未传 userId，尝试从 token 获取
+            if (dto.getUserId() == null) {
+                String token = request.getHeader("Authorization");
+                if (token != null && token.startsWith("Bearer ")) {
+                    token = token.substring(7);
+                    io.jsonwebtoken.Claims claims = jwtUtil.getClaimsFromToken(token);
+                    dto.setUserId(Long.parseLong(claims.get("userId").toString()));
+                }
+            }
             String err = knowledgeBaseService.addKnowledgeBase(dto);
             return err == null ? ApiResult.success(true, "创建成功") : ApiResult.error(err);
         } catch (Exception e) {

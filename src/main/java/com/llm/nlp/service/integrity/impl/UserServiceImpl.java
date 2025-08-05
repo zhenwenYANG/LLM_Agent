@@ -37,8 +37,8 @@ public class UserServiceImpl implements UserService {
         }
 
         // 验证密码
-        String encryptedPassword = AESUtil.encrypt(loginDto.getPassword());
-        if (!encryptedPassword.equals(user.getPassword())) {
+        String encryptedPassword = AESUtil.decrypt(user.getPassword());
+        if (!encryptedPassword.equals(loginDto.getPassword())) {
             throw new RuntimeException("用户名或密码错误");
         }
 

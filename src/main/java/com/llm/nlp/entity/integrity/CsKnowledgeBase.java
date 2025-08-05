@@ -19,6 +19,8 @@ public class CsKnowledgeBase {
     private Integer overlap;
     /** 描述 */
     private String description;
+    /** 创建人用户ID */
+    private Long userId;
     /** 创建时间 */
     private LocalDateTime createTime;
 } 

@@ -15,7 +15,7 @@ public interface CsKnowledgeBaseMapper {
      * @param name 名称关键字
      * @return 知识库列表
      */
-    List<KnowledgeBaseDto> selectAll(@Param("name") String name);
+    List<KnowledgeBaseDto> selectAll(@Param("name") String name, @Param("userId") Long userId);
 
     int insert(CsKnowledgeBase knowledgeBase);
 

@@ -129,7 +129,7 @@ public class DeskController {
             deskData.setMcpServers(mcpServers);
 
             // 5. 知识库列表（包含文件信息）
-            List<KnowledgeBaseDto> knowledgeBases = knowledgeBaseService.getKnowledgeBases(null);
+            List<KnowledgeBaseDto> knowledgeBases = knowledgeBaseService.getKnowledgeBases(null, Long.parseLong(userId));
             List<DeskDataDto.KnowledgeBaseWithFilesDto> knowledgeBaseWithFilesList = new ArrayList<>();
 
             if (knowledgeBases != null && !knowledgeBases.isEmpty()) {
