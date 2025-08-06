@@ -123,4 +123,41 @@ public class MinioService {
                 .build());
     }
 
+    /**
+     * Upload a file to MinIO with a custom directory path provided by the caller.
+     * The directory parameter supports multi-level directories separated by '/'.
+     *
+     * @param file 文件
+     * @param dir  自定义目录（"/" 分隔多级），可为空
+     * @return 上传后文件的公网访问地址
+     */
+    public String uploadFile(MultipartFile file, String dir) throws Exception {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("file 不能为空");
+        }
+        // 目录清洗
+        String directory = (dir == null) ? "" : dir.trim();
+        if (directory.startsWith("/")) {
+            directory = directory.substring(1);
+        }
+        if (directory.endsWith("/")) {
+            directory = directory.substring(0, directory.length() - 1);
+        }
+
+        // 生成唯一文件名
+        String uuid = UUID.randomUUID().toString();
+        String fileExtension = getFileExtension(file.getOriginalFilename());
+        String objectName = (directory.isBlank() ? "" : directory + "/") + uuid + fileExtension;
+
+        // 上传文件
+        minioClient.putObject(PutObjectArgs.builder()
+                .bucket(bucketName)
+                .object(objectName)
+                .contentType(file.getContentType())
+                .stream(file.getInputStream(), file.getSize(), -1)
+                .build());
+
+        // 返回访问地址
+        return getPublicObjectUrl(objectName);
+    }
 }
