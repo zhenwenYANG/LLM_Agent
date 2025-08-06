@@ -96,4 +96,31 @@ public class MinioService {
         return endpoint + "/" + bucketName + "/" + objectName;
     }
 
+    /**
+     * Replace existing object in MinIO with a new file while keeping the same object name
+     *
+     * @param fileUrl The full url of the object to be replaced (e.g. http://ip:9000/bucket/path/to/file.ext)
+     * @param file    The new file content
+     */
+    public void replaceObjectByUrl(String fileUrl, org.springframework.web.multipart.MultipartFile file) throws Exception {
+        if (fileUrl == null || fileUrl.isBlank()) {
+            throw new IllegalArgumentException("fileUrl 不能为空");
+        }
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("file 不能为空");
+        }
+        String prefix = endpoint + "/" + bucketName + "/";
+        if (!fileUrl.startsWith(prefix)) {
+            throw new IllegalArgumentException("非法的 MinIO 地址，必须以 " + prefix + " 开头");
+        }
+        String objectName = fileUrl.substring(prefix.length());
+        // 覆盖上传（PutObject 会自动覆盖同名文件）
+        minioClient.putObject(PutObjectArgs.builder()
+                .bucket(bucketName)
+                .object(objectName)
+                .contentType(file.getContentType())
+                .stream(file.getInputStream(), file.getSize(), -1)
+                .build());
+    }
+
 }

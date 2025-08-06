@@ -14,6 +14,9 @@ import java.util.List;
 @RequestMapping("/api/integrity/knowledge-base")
 public class KnowledgeBaseController {
 
+    @jakarta.annotation.Resource
+    private com.llm.nlp.service.integrity.MinioService minioService;
+
     private final KnowledgeBaseService knowledgeBaseService;
     private final KnowledgeFileService knowledgeFileService;
 
@@ -146,5 +149,39 @@ public class KnowledgeBaseController {
         } catch (Exception e) {
             return ApiResult.error("更新失败：" + e.getMessage());
         }
+    }
+
+    /**
+     * 替换 MinIO 上已存在的文件，保持原文件 URL 不变
+     */
+    @PostMapping("/file/replace")
+    public ApiResult<Boolean> replaceKnowledgeFile(@RequestParam("url") String url,
+                                                   @RequestParam("file") MultipartFile file) {
+        try {
+            if (url == null || url.isBlank()) {
+                return ApiResult.error("url 不能为空");
+            }
+            if (file == null || file.isEmpty()) {
+                return ApiResult.error("文件不能为空");
+            }
+            // 校验文件格式是否一致（根据扩展名）
+            String oldExt = getFileExtension(url).toLowerCase();
+            String newExt = getFileExtension(file.getOriginalFilename()).toLowerCase();
+            if (!oldExt.equals(newExt)) {
+                return ApiResult.error("文件格式不一致");
+            }
+            // 调用 MinIO 覆盖上传
+            minioService.replaceObjectByUrl(url, file);
+            return ApiResult.success(true, "替换成功");
+        } catch (Exception e) {
+            return ApiResult.error("替换失败：" + e.getMessage());
+        }
+    }
+
+    private String getFileExtension(String path) {
+        if (path == null || !path.contains(".")) {
+            return "";
+        }
+        return path.substring(path.lastIndexOf('.') + 1);
     }
 }
