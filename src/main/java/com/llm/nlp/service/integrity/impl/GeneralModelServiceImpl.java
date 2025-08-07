@@ -97,10 +97,10 @@ public class GeneralModelServiceImpl implements GeneralModelService {
         ObjectNode sysMsg = mapper.createObjectNode();
         sysMsg.put("role", "system");
         if ("summary".equalsIgnoreCase(taskType)) {
-            sysMsg.put("content", "You are a helpful assistant good at summarizing texts. Please output a concise summary.");
+            sysMsg.put("content", "你必须将输入文本压缩到原文30%长度。严禁直接复制原句。保持所有换行符和符号位置不变。用更简洁的词汇重新表达相同含义。");
         } else if ("translate".equalsIgnoreCase(taskType)) {
             String lang = StringUtils.hasText(targetLang) ? targetLang : "zh";
-            sysMsg.put("content", "You are a helpful assistant good at translating texts. Translate everything the user sends into " + lang + ". Only return the translated text.");
+            sysMsg.put("content", "You are a helpful assistant good at translating texts. Translate everything the user sends into " + lang + " while keeping EXACTLY the same format as the input: preserve all line breaks, spacing, and bullet points ·/-/* in their original positions. Only return the translated text.");
         } else {
             throw new IllegalArgumentException("不支持的type: " + taskType);
         }
@@ -164,10 +164,10 @@ public class GeneralModelServiceImpl implements GeneralModelService {
         ObjectNode sysMsg = mapper.createObjectNode();
         sysMsg.put("role", "system");
         if ("summary".equalsIgnoreCase(taskType)) {
-            sysMsg.put("content", "You are a helpful assistant good at summarizing texts. Please output a concise summary.");
+            sysMsg.put("content", "你必须将输入文本压缩到原文30%长度。严禁直接复制原句。保持所有换行符和符号位置不变。用更简洁的词汇重新表达相同含义。");
         } else if ("translate".equalsIgnoreCase(taskType)) {
             String lang = StringUtils.hasText(targetLang) ? targetLang : "zh";
-            sysMsg.put("content", "You are a helpful assistant good at translating texts. Translate everything the user sends into " + lang + ". Only return the translated text.");
+            sysMsg.put("content", "You are a helpful assistant good at translating texts. Translate everything the user sends into " + lang + " while keeping EXACTLY the same format as the input: preserve all line breaks, spacing, and bullet points ·/-/* in their original positions. Only return the translated text.");
         }
         messages.add(sysMsg);
         ObjectNode userMsg = mapper.createObjectNode();
@@ -235,10 +235,10 @@ public class GeneralModelServiceImpl implements GeneralModelService {
 
     private String buildGeminiPrompt(String taskType, String text, String targetLang) {
         if ("summary".equalsIgnoreCase(taskType)) {
-            return "Summarize the following text in a concise way:\n" + text;
+            return "压缩以下文字至原长度30%。保持所有换行和符号位置。禁止复制原句，必须改写。\n" + text;
         } else if ("translate".equalsIgnoreCase(taskType)) {
             String lang = StringUtils.hasText(targetLang) ? targetLang : "zh";
-            return "Translate the following text into " + lang + ":\n" + text;
+            return "Translate the following text into " + lang + " while keeping EXACTLY the same format: preserve all line breaks, spacing, and bullet points ·/-/* in their original positions.\n" + text;
         }
         throw new IllegalArgumentException("不支持的type: " + taskType);
     }
@@ -252,10 +252,10 @@ public class GeneralModelServiceImpl implements GeneralModelService {
         ObjectNode userMessage = mapper.createObjectNode();
         userMessage.put("role", "user");
         if ("summary".equalsIgnoreCase(taskType)) {
-            userMessage.put("content", "Summarize the following text in a concise way:\n" + text);
+            userMessage.put("content", "压缩以下文字至原长度30%。保持所有换行和符号位置。禁止复制原句，必须改写。\n" + text);
         } else if ("translate".equalsIgnoreCase(taskType)) {
             String lang = StringUtils.hasText(targetLang) ? targetLang : "zh";
-            userMessage.put("content", "Translate the following text into " + lang + ":\n" + text);
+            userMessage.put("content", "Translate the following text into " + lang + " while keeping EXACTLY the same format: preserve all line breaks, spacing, and bullet points ·/-/* in their original positions.\n" + text);
         }
         messages.add(userMessage);
         payload.set("messages", messages);
