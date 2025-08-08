@@ -27,5 +27,7 @@ public class KnowledgeBaseDto {
     private Integer overlap;
     private String description;
     private Long userId;
+    /** 关联用户是否为管理员（0-管理员、1-普通用户） */
+    private Integer isAdmin;
     private LocalDateTime createTime;
 } 

@@ -97,6 +97,51 @@ public class MinioService {
     }
 
     /**
+     * Upload a file to a specific directory using the original filename.
+     * If a file with the same name already exists in that directory, it will be overwritten.
+     *
+     * This keeps the previous UUID-based upload method intact for other callers.
+     *
+     * @param file 文件（使用其原始文件名）
+     * @param dir  目录（以 "/" 分隔），可为空或多级
+     * @return 上传后的公网访问地址
+     */
+    public String uploadFileWithOriginalName(MultipartFile file, String dir) throws Exception {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("file 不能为空");
+        }
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || originalFilename.isBlank()) {
+            throw new IllegalArgumentException("原始文件名不能为空");
+        }
+
+        // 仅取文件名，去掉可能包含的路径片段，防止目录穿越
+        int slashPos = Math.max(originalFilename.lastIndexOf('/'), originalFilename.lastIndexOf('\\'));
+        String safeFileName = slashPos >= 0 ? originalFilename.substring(slashPos + 1) : originalFilename;
+
+        // 目录清洗
+        String directory = (dir == null) ? "" : dir.trim();
+        if (directory.startsWith("/")) {
+            directory = directory.substring(1);
+        }
+        if (directory.endsWith("/")) {
+            directory = directory.substring(0, directory.length() - 1);
+        }
+
+        String objectName = (directory.isBlank() ? "" : directory + "/") + safeFileName;
+
+        // PutObject 会覆盖同名对象
+        minioClient.putObject(PutObjectArgs.builder()
+                .bucket(bucketName)
+                .object(objectName)
+                .contentType(file.getContentType())
+                .stream(file.getInputStream(), file.getSize(), -1)
+                .build());
+
+        return getPublicObjectUrl(objectName);
+    }
+
+    /**
      * Replace existing object in MinIO with a new file while keeping the same object name
      *
      * @param fileUrl The full url of the object to be replaced (e.g. http://ip:9000/bucket/path/to/file.ext)

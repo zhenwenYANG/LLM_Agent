@@ -34,11 +34,6 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         if (originalName == null || !originalName.contains(".")) {
             throw new IllegalArgumentException("文件格式不受支持");
         }
-        String extName = originalName.substring(originalName.lastIndexOf('.') + 1).toLowerCase();
-        java.util.Set<String> allowed = java.util.Set.of("pdf", "png", "jpg", "jpeg");
-        if (!allowed.contains(extName)) {
-            throw new IllegalArgumentException("仅支持上传 PDF、PNG、JPG、JPEG 格式文件");
-        }
         // 1. 上传源文件到 MinIO（knowledge_file/source_file 前缀）
         String objectUrl = minioService.uploadKnowledgeFile(file);
 

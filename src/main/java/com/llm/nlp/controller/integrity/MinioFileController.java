@@ -36,7 +36,8 @@ public class MinioFileController {
             if (null == dir || dir.isEmpty()) {
                 return ApiResult.error("文件地址不能为空");
             }
-            String url = minioService.uploadFile(file, dir);
+            // 使用原始文件名并在同名情况下覆盖
+            String url = minioService.uploadFileWithOriginalName(file, dir);
             return ApiResult.success(url);
         } catch (Exception e) {
             return ApiResult.error(e.getMessage());
