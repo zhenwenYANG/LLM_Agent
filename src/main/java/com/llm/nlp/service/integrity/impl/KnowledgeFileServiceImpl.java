@@ -218,4 +218,58 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         knowledgeFileMapper.updateGraphmlPath(id, graphmlPath);
         return null;
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public KnowledgeFileDto uploadManualKnowledgeFile(Long knowledgeBaseId,
+                                                      MultipartFile sourceFile,
+                                                      MultipartFile contentListFile,
+                                                      MultipartFile markdownFile) throws Exception {
+        if (knowledgeBaseId == null) {
+            throw new IllegalArgumentException("knowledgeBaseId 不能为空");
+        }
+        if (sourceFile == null || sourceFile.isEmpty()) {
+            throw new IllegalArgumentException("原文件不能为空");
+        }
+
+        // 1) 上传原文件到 knowledge_file/source_file 目录（沿用现有方法）
+        String sourceUrl = minioService.uploadKnowledgeFile(sourceFile);
+
+        // 2) 生成 uuid 作为 miner_id
+        String minerId = java.util.UUID.randomUUID().toString();
+
+        // 3) 将 content_list 和 markdown 文件上传到 knowledge_file/miner_file/<uuid>/
+        String contentListUrl = null;
+        String markdownUrl = null;
+        if (contentListFile != null && !contentListFile.isEmpty()) {
+            String dir = "knowledge_file/miner_file/" + minerId;
+            contentListUrl = minioService.uploadFile(contentListFile, dir);
+        }
+        if (markdownFile != null && !markdownFile.isEmpty()) {
+            String dir = "knowledge_file/miner_file/" + minerId;
+            markdownUrl = minioService.uploadFile(markdownFile, dir);
+        }
+
+        // 4) 计算文件大小（KB，保留两位小数）
+        double sizeKb = sourceFile.getSize() / 1024.0;
+        java.math.BigDecimal bd = new java.math.BigDecimal(sizeKb).setScale(2, java.math.RoundingMode.HALF_UP);
+
+        // 5) 入库，仅设置指定字段，其它置为 null
+        CsKnowledgeFile record = new CsKnowledgeFile();
+        record.setKnowledgeBaseId(knowledgeBaseId);
+        record.setFileName(sourceFile.getOriginalFilename());
+        record.setFilePath(sourceUrl);
+        record.setFileSize(bd.doubleValue());
+        record.setCreateTime(java.time.LocalDateTime.now());
+        record.setMinerId(minerId);
+        record.setContentListPath(contentListUrl);
+        record.setMarkdownPath(markdownUrl);
+        // 其他字段保持为 null
+
+        knowledgeFileMapper.insert(record);
+
+        KnowledgeFileDto dto = new KnowledgeFileDto();
+        org.springframework.beans.BeanUtils.copyProperties(record, dto);
+        return dto;
+    }
 } 

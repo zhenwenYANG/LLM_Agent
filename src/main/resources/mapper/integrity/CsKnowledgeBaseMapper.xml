@@ -116,14 +116,6 @@
         delete from cs_knowledge where id = #{id}
     </delete>
 
-    <!-- 检查名称是否存在 -->
-    <select id="checkNameExists" resultType="java.lang.Integer">
-        select count(1) from cs_knowledge where name = #{name}
-        <if test="excludeId != null">
-            and id != #{excludeId}
-        </if>
-    </select>
-
     <!-- 统计模型在知识库中的引用数量 -->
     <select id="countByModelId" resultType="int">
         SELECT COUNT(1)

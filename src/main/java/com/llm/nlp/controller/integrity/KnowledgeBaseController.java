@@ -110,6 +110,27 @@ public class KnowledgeBaseController {
     }
 
     /**
+     * 手动上传：原文件 + content_list 文件 + markdown 文件
+     * 原文件存放到 knowledge_file/source_file，
+     * content_list 与 markdown 存放到 knowledge_file/miner_file/<uuid>/ 下，uuid 作为 miner_id。
+     */
+    @PostMapping("/file/uploadManual")
+    public ApiResult<KnowledgeFileDto> uploadManualKnowledgeFile(
+            @RequestParam("knowledgeBaseId") Long knowledgeBaseId,
+            @RequestPart("sourceFile") MultipartFile sourceFile,
+            @RequestPart(value = "contentListFile", required = false) MultipartFile contentListFile,
+            @RequestPart(value = "markdownFile", required = false) MultipartFile markdownFile
+    ) {
+        try {
+            KnowledgeFileDto dto = knowledgeFileService.uploadManualKnowledgeFile(
+                    knowledgeBaseId, sourceFile, contentListFile, markdownFile);
+            return ApiResult.success(dto, "上传成功");
+        } catch (Exception e) {
+            return ApiResult.error("上传失败：" + e.getMessage());
+        }
+    }
+
+    /**
      * 删除知识库文件
      */
     @DeleteMapping("/file/{id}")

@@ -28,10 +28,6 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
         if (dto == null || !StringUtils.hasText(dto.getName())) {
             return "知识库名称不能为空";
         }
-        // 检查名称重复
-        if (knowledgeBaseMapper.checkNameExists(dto.getName(), null) > 0) {
-            return "知识库名称已存在";
-        }
 
         CsKnowledgeBase kb = new CsKnowledgeBase();
         BeanUtils.copyProperties(dto, kb);
@@ -45,10 +41,6 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
     public String updateKnowledgeBase(KnowledgeBaseDto dto) {
         if (dto == null || dto.getId() == null || !StringUtils.hasText(dto.getName())) {
             return "知识库ID和名称不能为空";
-        }
-        // 检查是否重复 (排除当前 id)
-        if (knowledgeBaseMapper.checkNameExists(dto.getName(), dto.getId()) > 0) {
-            return "知识库名称已存在";
         }
 
         CsKnowledgeBase kb = new CsKnowledgeBase();

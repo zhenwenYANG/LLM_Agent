@@ -24,14 +24,6 @@ public interface CsKnowledgeBaseMapper {
     int deleteById(Long id);
 
     /**
-     * 检查名称是否已存在
-     * @param name 名称
-     * @param excludeId 排除的ID（更新时使用）
-     * @return 数量
-     */
-    Integer checkNameExists(@Param("name") String name, @Param("excludeId") Long excludeId);
-
-    /**
      * 根据ID列表查询知识库
      */
     List<KnowledgeBaseDto> selectByIds(@Param("ids") List<Long> ids);

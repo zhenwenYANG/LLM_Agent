@@ -27,4 +27,17 @@ public interface KnowledgeFileService {
      * @return 错误信息，为 null 表示成功
      */
     String updateGraphmlPath(Long id, String graphmlPath);
+
+    /**
+     * 手动上传知识库文件：原文件 + content_list 文件 + markdown 文件
+     * 原文件存储到 knowledge_file/source_file；
+     * 其余两个存储到 knowledge_file/miner_file/<uuid>/ 下，并以该 uuid 作为 miner_id；
+     * 仅设置 file_name、file_size、file_path、miner_id、content_list_path、markdown_path，其余字段为 null。
+     */
+    com.llm.nlp.dto.integrity.KnowledgeFileDto uploadManualKnowledgeFile(
+            Long knowledgeBaseId,
+            MultipartFile sourceFile,
+            MultipartFile contentListFile,
+            MultipartFile markdownFile
+    ) throws Exception;
 }
