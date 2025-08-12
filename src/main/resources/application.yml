@@ -51,4 +51,6 @@ jwt:
 mineru:
   base-url: https://llmapi.jszfti.com/minerU
   upload-path: /upload
+  upload-async-path: /upload_async
   delete-path-prefix: /delete_file/
+  get-async-result-prefix: /get_async_result/

@@ -4,15 +4,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface KnowledgeFileService {
 
-    /**
-     * 上传知识库文件
-     * @param knowledgeBaseId 知识库ID
-     * @param file 待上传文件
-     * @return 文件 DTO
-     * @throws Exception 异常
-     */
-    com.llm.nlp.dto.integrity.KnowledgeFileDto uploadKnowledgeFile(Long knowledgeBaseId, MultipartFile file) throws Exception;
-
     java.util.List<com.llm.nlp.dto.integrity.KnowledgeFileDto> getFiles(Long knowledgeBaseId);
 
     /**
@@ -40,4 +31,17 @@ public interface KnowledgeFileService {
             MultipartFile contentListFile,
             MultipartFile markdownFile
     ) throws Exception;
+
+    /**
+     * 异步：提交文件上传解析任务，立即返回 job_id，同时先创建一条仅含源文件信息的记录（miner_id=job_id）。
+     */
+    java.util.Map<String, Object> uploadKnowledgeFileAsync(Long knowledgeBaseId,
+                                                           MultipartFile file) throws Exception;
+
+    /**
+     * 异步：根据 jobId 轮询任务状态；
+     * - 若 status=processing：返回 null（表示仍在处理）
+     * - 若 status=finished：拉取结果、入库并返回对应的 KnowledgeFileDto
+     */
+    com.llm.nlp.dto.integrity.KnowledgeFileDto queryAsyncStatusAndUpsert(String jobId) throws Exception;
 }

@@ -14,4 +14,20 @@ public interface CsKnowledgeFileMapper {
      * 更新指定知识库文件的 graphml_path
      */
     int updateGraphmlPath(@Param("id") Long id, @Param("graphmlPath") String graphmlPath);
+
+    /** 根据 miner_id 查询记录 */
+    CsKnowledgeFile selectByMinerId(@Param("minerId") String minerId);
+
+    /**
+     * 根据主键更新第三方结果路径字段
+     */
+    int updateMinerPathsById(@Param("id") Long id,
+                             @Param("pdfLayoutPath") String pdfLayoutPath,
+                             @Param("contentBlockPath") String contentBlockPath,
+                             @Param("enhanceLayoutPath") String enhanceLayoutPath,
+                             @Param("contentListPath") String contentListPath,
+                             @Param("markdownPath") String markdownPath);
+
+    /** 更新 miner_id */
+    int updateMinerIdById(@Param("id") Long id, @Param("minerId") String minerId);
 }

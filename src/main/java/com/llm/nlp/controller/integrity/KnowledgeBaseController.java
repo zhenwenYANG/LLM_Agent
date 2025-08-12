@@ -96,16 +96,32 @@ public class KnowledgeBaseController {
     }
 
     /**
-     * 知识库文件上传
+     * 异步上传：提交任务获取 job_id
      */
     @PostMapping("/file/upload")
-    public ApiResult<KnowledgeFileDto> uploadKnowledgeFile(@RequestParam("knowledgeBaseId") Long knowledgeBaseId,
-                                                @RequestParam("file") MultipartFile file) {
+    public ApiResult<java.util.Map<String, Object>> uploadKnowledgeFileAsync(@RequestParam("knowledgeBaseId") Long knowledgeBaseId,
+                                                                             @RequestParam("file") MultipartFile file) {
         try {
-            KnowledgeFileDto dto = knowledgeFileService.uploadKnowledgeFile(knowledgeBaseId, file);
-            return ApiResult.success(dto, "上传成功");
+            java.util.Map<String, Object> data = knowledgeFileService.uploadKnowledgeFileAsync(knowledgeBaseId, file);
+            return ApiResult.success(data);
         } catch (Exception e) {
-            return ApiResult.error("上传失败：" + e.getMessage());
+            return ApiResult.error("提交异步任务失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 异步查询：根据 job_id 查询状态，若完成则拉取结果并入库
+     */
+    @GetMapping("/file/asyncStatus")
+    public ApiResult<KnowledgeFileDto> queryAsyncStatus(@RequestParam("jobId") String jobId) {
+        try {
+            KnowledgeFileDto dto = knowledgeFileService.queryAsyncStatusAndUpsert(jobId);
+            if (dto == null) {
+                return ApiResult.error(202, "processing");
+            }
+            return ApiResult.success(dto);
+        } catch (Exception e) {
+            return ApiResult.error("查询失败：" + e.getMessage());
         }
     }
 
