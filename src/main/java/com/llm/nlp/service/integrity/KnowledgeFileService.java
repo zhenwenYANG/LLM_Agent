@@ -39,9 +39,14 @@ public interface KnowledgeFileService {
                                                            MultipartFile file) throws Exception;
 
     /**
-     * 异步：根据 jobId 轮询任务状态；
-     * - 若 status=processing：返回 null（表示仍在处理）
-     * - 若 status=finished：拉取结果、入库并返回对应的 KnowledgeFileDto
+     * 仅查询数据库状态：
+     * - 若记录不存在或未填充（仍在处理），返回 null
+     * - 若已填充，返回 DTO
      */
-    com.llm.nlp.dto.integrity.KnowledgeFileDto queryAsyncStatusAndUpsert(String jobId) throws Exception;
+    com.llm.nlp.dto.integrity.KnowledgeFileDto queryStatusFromDb(String jobId);
+
+    /**
+     * 定时任务使用：当第三方返回 finished 时，拉取5个接口、上传到 MinIO，并回写数据库路径。
+     */
+    void finalizeJobFromThirdParty(String jobId) throws Exception;
 }

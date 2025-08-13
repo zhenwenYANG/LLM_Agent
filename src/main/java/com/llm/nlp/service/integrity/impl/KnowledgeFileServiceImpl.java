@@ -33,97 +33,101 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
             throw new IllegalArgumentException("knowledgeBaseId 不能为空");
         }
 
-        // 1. 源文件先入 MinIO
-        String objectUrl = minioService.uploadKnowledgeFile(file);
-
-        // 2. 调用异步上传接口，立即返回 job_id
-        org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
-        body.add("file", new org.springframework.core.io.ByteArrayResource(file.getBytes()) {
-            @Override
-            public String getFilename() {
-                return file.getOriginalFilename();
-            }
-        });
-        org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
-        headers.setContentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA);
-        org.springframework.http.HttpEntity<org.springframework.util.MultiValueMap<String, Object>> requestEntity = new org.springframework.http.HttpEntity<>(body, headers);
-
-        String api = minerUProperties.getBaseUrl() + minerUProperties.getUploadAsyncPath();
-        org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate();
-        java.util.Map resp = restTemplate.postForObject(api, requestEntity, java.util.Map.class);
-        if (resp == null || Boolean.FALSE.equals(resp.get("success"))) {
-            throw new RuntimeException("第三方异步上传失败");
+        // 使用数据库统计最近24小时内未填充的记录作为并发占用度，不依赖内存缓存
+        java.time.LocalDateTime threshold = java.time.LocalDateTime.now().minusHours(24);
+        int inFlight = knowledgeFileMapper.countInFlightWithin1h(threshold);
+        if (inFlight >= 2) {
+            throw new RuntimeException("当前有较多上传任务在处理，请稍后重试");
         }
-        String jobId = String.valueOf(resp.get("job_id"));
+        String jobId;
+        try {
+            // 1. 源文件先入 MinIO
+            String objectUrl = minioService.uploadKnowledgeFile(file);
 
-        // 3. 先插入记录（miner_id = jobId），后续轮询完成后更新各路径
-        CsKnowledgeFile record = new CsKnowledgeFile();
-        record.setKnowledgeBaseId(knowledgeBaseId);
-        record.setFileName(file.getOriginalFilename());
-        record.setFilePath(objectUrl);
-        record.setCreateTime(LocalDateTime.now());
-        double sizeKb = file.getSize() / 1024.0;
-        java.math.BigDecimal bd = new java.math.BigDecimal(sizeKb).setScale(2, java.math.RoundingMode.HALF_UP);
-        record.setFileSize(bd.doubleValue());
-        record.setMinerId(jobId);
-        knowledgeFileMapper.insert(record);
+            // 2. 调用异步上传接口，立即返回 job_id
+            org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
+            body.add("file", new org.springframework.core.io.ByteArrayResource(file.getBytes()) {
+                @Override
+                public String getFilename() {
+                    return file.getOriginalFilename();
+                }
+            });
+            org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+            headers.setContentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA);
+            org.springframework.http.HttpEntity<org.springframework.util.MultiValueMap<String, Object>> requestEntity = new org.springframework.http.HttpEntity<>(body, headers);
 
-        java.util.Map<String, Object> data = new java.util.HashMap<>();
-        data.put("job_id", jobId);
-        data.put("message", resp.get("message"));
-        data.put("success", resp.get("success"));
-        data.put("record_id", record.getId());
-        return data;
+            String api = minerUProperties.getBaseUrl() + minerUProperties.getUploadAsyncPath();
+            org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate();
+            java.util.Map resp = restTemplate.postForObject(api, requestEntity, java.util.Map.class);
+            if (resp == null || Boolean.FALSE.equals(resp.get("success"))) {
+                throw new RuntimeException("第三方异步上传失败");
+            }
+            jobId = String.valueOf(resp.get("job_id"));
+
+            // 3. 先插入记录（miner_id = jobId），后续轮询完成后更新各路径
+            CsKnowledgeFile record = new CsKnowledgeFile();
+            record.setKnowledgeBaseId(knowledgeBaseId);
+            record.setFileName(file.getOriginalFilename());
+            record.setFilePath(objectUrl);
+            record.setCreateTime(LocalDateTime.now());
+            double sizeKb = file.getSize() / 1024.0;
+            java.math.BigDecimal bd = new java.math.BigDecimal(sizeKb).setScale(2, java.math.RoundingMode.HALF_UP);
+            record.setFileSize(bd.doubleValue());
+            record.setMinerId(jobId);
+            knowledgeFileMapper.insert(record);
+
+            java.util.Map<String, Object> data = new java.util.HashMap<>();
+            data.put("job_id", jobId);
+            data.put("message", resp.get("message"));
+            data.put("success", resp.get("success"));
+            data.put("record_id", record.getId());
+            return data;
+        } catch (Exception e) {
+            throw e;
+        }
+    }
+
+    @Override
+    public com.llm.nlp.dto.integrity.KnowledgeFileDto queryStatusFromDb(String jobId) {
+        if (jobId == null || jobId.isBlank()) {
+            return null;
+        }
+        CsKnowledgeFile existing = knowledgeFileMapper.selectByMinerId(jobId);
+        if (existing == null) return null;
+        boolean filled = (existing.getMarkdownPath() != null && !existing.getMarkdownPath().isBlank()) ||
+                (existing.getContentListPath() != null && !existing.getContentListPath().isBlank()) ||
+                (existing.getPdfLayoutPath() != null && !existing.getPdfLayoutPath().isBlank()) ||
+                (existing.getContentBlockPath() != null && !existing.getContentBlockPath().isBlank()) ||
+                (existing.getEnhanceLayoutPath() != null && !existing.getEnhanceLayoutPath().isBlank());
+        if (!filled) return null;
+        com.llm.nlp.dto.integrity.KnowledgeFileDto dto = new com.llm.nlp.dto.integrity.KnowledgeFileDto();
+        org.springframework.beans.BeanUtils.copyProperties(existing, dto);
+        return dto;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public com.llm.nlp.dto.integrity.KnowledgeFileDto queryAsyncStatusAndUpsert(String jobId) throws Exception {
-        if (jobId == null || jobId.isBlank()) {
-            throw new IllegalArgumentException("jobId 不能为空");
-        }
+    public void finalizeJobFromThirdParty(String jobId) throws Exception {
+        if (jobId == null || jobId.isBlank()) return;
 
         String api = minerUProperties.getBaseUrl() + minerUProperties.getGetAsyncResultPrefix() + jobId;
         org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate();
         com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         String respStr = restTemplate.getForObject(api, String.class);
-        if (respStr == null) {
-            throw new RuntimeException("查询失败");
-        }
+        if (respStr == null) return;
         com.fasterxml.jackson.databind.JsonNode root = mapper.readTree(respStr);
-
         String status = root.has("status") ? root.get("status").asText() : "";
-        if (!"finished".equalsIgnoreCase(status)) {
-            // 未完成时返回 null，表示仍在处理，交由控制层包装提示
-            return null;
-        }
+        if (!"finished".equalsIgnoreCase(status)) return;
 
-        // status = finished
-        // 优先根据 output_id 查询是否已存在并已填充
         String outputId = root.has("output_id") ? root.get("output_id").asText() : jobId;
-        CsKnowledgeFile existing = knowledgeFileMapper.selectByMinerId(outputId);
+        CsKnowledgeFile existing = knowledgeFileMapper.selectByMinerId(jobId);
         if (existing == null) {
-            // 尝试根据 jobId 找到初始记录，并将 miner_id 更新为 output_id
-            CsKnowledgeFile byJob = knowledgeFileMapper.selectByMinerId(jobId);
-            if (byJob == null) {
-                throw new RuntimeException("未找到对应记录");
-            }
-            knowledgeFileMapper.updateMinerIdById(byJob.getId(), outputId);
+            // 兼容老逻辑：若以 output_id 作为 miner_id
             existing = knowledgeFileMapper.selectByMinerId(outputId);
         }
-        boolean alreadyFilled =
-                (existing.getMarkdownPath() != null && !existing.getMarkdownPath().isBlank()) ||
-                        (existing.getContentListPath() != null && !existing.getContentListPath().isBlank()) ||
-                        (existing.getPdfLayoutPath() != null && !existing.getPdfLayoutPath().isBlank()) ||
-                        (existing.getContentBlockPath() != null && !existing.getContentBlockPath().isBlank()) ||
-                        (existing.getEnhanceLayoutPath() != null && !existing.getEnhanceLayoutPath().isBlank());
-        if (alreadyFilled) {
-            com.llm.nlp.dto.integrity.KnowledgeFileDto dto = new com.llm.nlp.dto.integrity.KnowledgeFileDto();
-            org.springframework.beans.BeanUtils.copyProperties(existing, dto);
-            return dto;
-        }
+        if (existing == null) return;
 
-        // 未填充则拉取 5 个接口并上传至 MinIO，然后更新记录
+        // 拉取5个接口并上传至 MinIO
         String prefixUrl = minerUProperties.getBaseUrl() + "/";
         java.util.Map<String, String> apiMap = new java.util.LinkedHashMap<>();
         apiMap.put("pdf_layout_path", "get_layout_pdf/" + outputId);
@@ -176,12 +180,6 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
                 pathMap.get("content_list_path"),
                 pathMap.get("markdown_path")
         );
-
-        // 重新查询最新记录并返回 DTO
-        CsKnowledgeFile updated = knowledgeFileMapper.selectById(existing.getId());
-        com.llm.nlp.dto.integrity.KnowledgeFileDto dto = new com.llm.nlp.dto.integrity.KnowledgeFileDto();
-        org.springframework.beans.BeanUtils.copyProperties(updated, dto);
-        return dto;
     }
 
     @Override
@@ -298,9 +296,7 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         record.setContentListPath(contentListUrl);
         record.setMarkdownPath(markdownUrl);
         // 其他字段保持为 null
-
         knowledgeFileMapper.insert(record);
-
         KnowledgeFileDto dto = new KnowledgeFileDto();
         org.springframework.beans.BeanUtils.copyProperties(record, dto);
         return dto;

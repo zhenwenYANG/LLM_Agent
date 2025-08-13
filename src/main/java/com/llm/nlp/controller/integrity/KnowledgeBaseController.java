@@ -115,7 +115,8 @@ public class KnowledgeBaseController {
     @GetMapping("/file/asyncStatus")
     public ApiResult<KnowledgeFileDto> queryAsyncStatus(@RequestParam("jobId") String jobId) {
         try {
-            KnowledgeFileDto dto = knowledgeFileService.queryAsyncStatusAndUpsert(jobId);
+            // 改为只查询数据库状态，不再触发第三方拉取与入库
+            KnowledgeFileDto dto = knowledgeFileService.queryStatusFromDb(jobId);
             if (dto == null) {
                 return ApiResult.error(202, "processing");
             }

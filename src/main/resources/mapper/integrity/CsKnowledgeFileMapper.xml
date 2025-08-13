@@ -82,4 +82,33 @@
     WHERE id = #{id}
   </update>
 
+  <!-- 统计1小时内仍未填充第三方结果路径的记录数（认为处于处理中） -->
+  <select id="countInFlightWithin1h" resultType="int">
+    SELECT COUNT(1)
+    FROM cs_knowledge_file
+    WHERE create_time &gt;= #{thresholdTime}
+      AND (
+        pdf_layout_path IS NULL OR pdf_layout_path = ''
+        OR content_block_path IS NULL OR content_block_path = ''
+        OR enhance_layout_path IS NULL OR enhance_layout_path = ''
+        OR content_list_path IS NULL OR content_list_path = ''
+        OR markdown_path IS NULL OR markdown_path = ''
+      )
+  </select>
+
+  <!-- 查询1小时内仍未填充第三方结果路径的记录（认为处于处理中） -->
+  <select id="selectPendingWithin24h" resultMap="BaseResultMap">
+    SELECT <include refid="Base_Column_List"/>
+    FROM cs_knowledge_file
+    WHERE create_time &gt;= #{thresholdTime}
+      AND (
+        pdf_layout_path IS NULL OR pdf_layout_path = ''
+        OR content_block_path IS NULL OR content_block_path = ''
+        OR enhance_layout_path IS NULL OR enhance_layout_path = ''
+        OR content_list_path IS NULL OR content_list_path = ''
+        OR markdown_path IS NULL OR markdown_path = ''
+      )
+    ORDER BY create_time ASC
+  </select>
+
 </mapper>

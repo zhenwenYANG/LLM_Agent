@@ -30,4 +30,14 @@ public interface CsKnowledgeFileMapper {
 
     /** 更新 miner_id */
     int updateMinerIdById(@Param("id") Long id, @Param("minerId") String minerId);
+
+    /**
+     * 统计1小时内仍未填充第三方结果路径的记录数（认为处于处理中）
+     */
+    int countInFlightWithin1h(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
+
+    /**
+     * 查询1小时内仍未填充第三方结果路径的记录（认为处于处理中）
+     */
+    java.util.List<CsKnowledgeFile> selectPendingWithin24h(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
 }
