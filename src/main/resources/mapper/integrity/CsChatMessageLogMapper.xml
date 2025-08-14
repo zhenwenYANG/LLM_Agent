@@ -87,6 +87,8 @@
 	<!-- 按模型统计token数（若 agent_id 非空，则以智能体名称展示，否则以模型名展示） -->
 	<select id="sumTokensByModelOrAgent" resultType="java.util.LinkedHashMap">
 		select coalesce(a.name, pm.model_name, l.model_id) as name,
+		       sum(l.input_token) as inputTokenTotal,
+		       sum(l.output_token) as outputTokenTotal,
 		       sum(l.input_token + l.output_token) as tokenTotal
 		from cs_chat_message_log l
 		left join cs_agent a on a.id = CAST(l.agent_id AS UNSIGNED)
@@ -103,6 +105,8 @@
 	<!-- 按时间统计token总数（按天） -->
 	<select id="sumTokensByDate" resultType="java.util.LinkedHashMap">
 		select DATE_FORMAT(create_time, '%Y-%m-%d') as day,
+		       sum(input_token) as inputTokenTotal,
+		       sum(output_token) as outputTokenTotal,
 		       sum(input_token + output_token) as tokenTotal
 		from cs_chat_message_log
 		where create_time between #{start} and #{end}
