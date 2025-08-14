@@ -111,4 +111,23 @@
     ORDER BY create_time ASC
   </select>
 
+  <!-- markdown_path 不为空且 graphml_path 为空或为 track_id（upload_*），关联知识库拿 user_id -->
+  <select id="selectNeedGraphByMarkdown" resultType="com.llm.nlp.dto.integrity.KbFileUserDto">
+    <![CDATA[
+    SELECT f.id AS fileId,
+           f.knowledge_base_id AS knowledgeBaseId,
+           f.markdown_path AS markdownPath,
+           f.graphml_path AS graphmlPath,
+           k.user_id AS userId
+    FROM cs_knowledge_file f
+    JOIN cs_knowledge k ON k.id = f.knowledge_base_id
+    WHERE (f.markdown_path IS NOT NULL AND f.markdown_path <> '')
+      AND (
+           f.graphml_path IS NULL OR f.graphml_path = ''
+           OR f.graphml_path LIKE 'upload_%'
+      )
+    ORDER BY f.id ASC LIMIT 1
+    ]]>
+  </select>
+
 </mapper>

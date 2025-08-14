@@ -1,6 +1,7 @@
 package com.llm.nlp.mapper.integrity;
 
 import com.llm.nlp.entity.integrity.CsKnowledgeFile;
+import com.llm.nlp.dto.integrity.KbFileUserDto;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -40,4 +41,9 @@ public interface CsKnowledgeFileMapper {
      * 查询1小时内仍未填充第三方结果路径的记录（认为处于处理中）
      */
     java.util.List<CsKnowledgeFile> selectPendingWithin24h(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
+
+    /**
+     * 查询 markdown_path 不为空且 graphml_path 为空的记录，并关联知识库拿到 user_id。
+     */
+    KbFileUserDto selectNeedGraphByMarkdown();
 }

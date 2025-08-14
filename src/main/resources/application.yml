@@ -54,3 +54,9 @@ mineru:
   upload-async-path: /upload_async
   delete-path-prefix: /delete_file/
   get-async-result-prefix: /get_async_result/
+
+# Lightrag 图谱生成接口
+lightrag:
+  base-url: https://llmapi.jszfti.com/lightrag
+  upload-path: /documents/upload
+  track-status-prefix: /documents/track_status/
