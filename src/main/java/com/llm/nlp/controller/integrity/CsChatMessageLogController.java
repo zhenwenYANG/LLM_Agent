@@ -1,0 +1,190 @@
+package com.llm.nlp.controller.integrity;
+
+import com.llm.nlp.common.ApiResult;
+import com.llm.nlp.entity.integrity.CsChatMessageLog;
+import com.llm.nlp.service.integrity.CsChatMessageLogService;
+import com.llm.nlp.util.JwtUtil;
+import io.jsonwebtoken.Claims;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/integrity/chat-log")
+public class CsChatMessageLogController {
+
+	@Resource
+	private CsChatMessageLogService logService;
+
+	@Resource
+	private JwtUtil jwtUtil;
+
+	@PostMapping
+	public ApiResult<Boolean> add(@RequestBody CsChatMessageLog log, HttpServletRequest request) {
+		String authHeader = request.getHeader("Authorization");
+		if (authHeader != null && authHeader.startsWith("Bearer ")) {
+			String token = authHeader.substring(7);
+			Claims claims = jwtUtil.getClaimsFromToken(token);
+			Object uid = claims.get("userId");
+			if (uid != null) {
+				log.setUserId(String.valueOf(uid));
+			}
+		}
+		return ApiResult.success(logService.add(log));
+	}
+
+    @GetMapping("/stats/conversations/period")
+    public ApiResult<List<Map<String, Object>>> conversationsByPeriod(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam(defaultValue = "month") String period,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTime(start);
+            LocalDateTime e = parseDateTime(end);
+            String fmt = resolveFmt(period);
+            return ApiResult.success(logService.countConversationsByPeriod(mergeModelIds(null, models), s, e, fmt));
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
+    @GetMapping("/stats/messages/by-chat-topic")
+    public ApiResult<List<Map<String, Object>>> messagesByChatTopic(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTime(start);
+            LocalDateTime e = parseDateTime(end);
+            return ApiResult.success(logService.countMessagesByChatTopic(mergeModelIds(null, models), s, e));
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
+    @GetMapping("/stats/messages/period")
+    public ApiResult<List<Map<String, Object>>> messagesByPeriod(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam(defaultValue = "month") String period,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTime(start);
+            LocalDateTime e = parseDateTime(end);
+            String fmt = resolveFmt(period);
+            return ApiResult.success(logService.countMessagesByPeriod(mergeModelIds(null, models), s, e, fmt));
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
+    @GetMapping("/stats/tokens/by-model")
+    public ApiResult<List<Map<String, Object>>> tokensByModelOrAgent(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTime(start);
+            LocalDateTime e = parseDateTime(end);
+            return ApiResult.success(logService.sumTokensByModelOrAgent(mergeModelIds(null, models), s, e));
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
+    @GetMapping("/stats/tokens/by-date")
+    public ApiResult<List<Map<String, Object>>> tokensByDate(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTime(start);
+            LocalDateTime e = parseDateTime(end);
+            return ApiResult.success(logService.sumTokensByDate(mergeModelIds(null, models), s, e));
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
+    @GetMapping("/stats/messages/by-user")
+    public ApiResult<List<Map<String, Object>>> messagesByUser(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTime(start);
+            LocalDateTime e = parseDateTime(end);
+            return ApiResult.success(logService.countMessagesByUser(mergeModelIds(null, models), s, e));
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
+    private LocalDateTime parseDateTime(String value) {
+        if (value == null || value.isEmpty()) {
+            throw new IllegalArgumentException("start/end 参数不能为空");
+        }
+        // 支持三种格式：yyyy-MM-dd HH:mm:ss、yyyy-MM-dd'T'HH:mm:ss、yyyy-MM-dd
+        DateTimeFormatter[] fmts = new DateTimeFormatter[] {
+                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
+                DateTimeFormatter.ISO_LOCAL_DATE_TIME
+        };
+        for (DateTimeFormatter f : fmts) {
+            try {
+                return LocalDateTime.parse(value, f);
+            } catch (DateTimeParseException ignore) { }
+        }
+        // 尝试仅日期
+        try {
+            LocalDate d = LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE);
+            return d.atStartOfDay();
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("时间格式错误，支持：yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd'T'HH:mm:ss 或 yyyy-MM-dd");
+        }
+    }
+
+    private String resolveFmt(String period) {
+        String p = period == null ? "month" : period.trim().toLowerCase();
+        switch (p) {
+            case "day":
+                return "'%Y-%m-%d'";
+            case "month":
+                return "'%Y-%m'";
+            default:
+                throw new IllegalArgumentException("period 仅支持 month 或 day");
+        }
+    }
+
+    private List<String> mergeModelIds(List<String> modelIds, String models) {
+        java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>();
+        if (modelIds != null) {
+            for (String m : modelIds) {
+                if (m != null && !m.isEmpty()) set.add(m.trim());
+            }
+        }
+        if (models != null && !models.isEmpty()) {
+            String cleaned = models.trim();
+            // 支持以逗号、分号、空白分隔；也支持 JSON 数组如 ["a","b"]
+            if (cleaned.startsWith("[") && cleaned.endsWith("]")) {
+                cleaned = cleaned.substring(1, cleaned.length()-1);
+            }
+            // 仅逗号分割，允许逗号两侧有空格
+            String[] parts = cleaned.split("\\s*,\\s*");
+            for (String p : parts) {
+                String v = p.replaceAll("^\"|\"$", "").trim();
+                if (!v.isEmpty()) set.add(v);
+            }
+        }
+        return set.isEmpty() ? null : new java.util.ArrayList<>(set);
+    }
+}
+
+

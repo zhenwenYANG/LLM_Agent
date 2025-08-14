@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsChatMessageLogMapper">
+
+	<resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsChatMessageLog">
+		<id column="id" property="id"/>
+		<result column="user_id" property="userId"/>
+		<result column="model_id" property="modelId"/>
+		<result column="input_msg" property="inputMsg"/>
+		<result column="output_msg" property="outputMsg"/>
+		<result column="chat_id" property="chatId"/>
+		<result column="input_token" property="inputToken"/>
+		<result column="output_token" property="outputToken"/>
+		<result column="first_character_delay" property="firstCharacterDelay"/>
+		<result column="token_rate" property="tokenRate"/>
+		<result column="msg_id" property="msgId"/>
+		<result column="status" property="status"/>
+		<result column="error_msg" property="errorMsg"/>
+		<result column="chat_topic" property="chatTopic"/>
+		<result column="agent_id" property="agentId"/>
+		<result column="reply_duration_seconds" property="replyDurationSeconds"/>
+		<result column="create_time" property="createTime"/>
+	</resultMap>
+
+	<sql id="Base_Column_List">
+		id, user_id, model_id, input_msg, output_msg, chat_id,
+		input_token, output_token, first_character_delay, token_rate,
+		msg_id, status, error_msg, chat_topic, agent_id,
+		reply_duration_seconds, create_time
+	</sql>
+
+	<insert id="insert" useGeneratedKeys="true" keyProperty="id">
+		insert into cs_chat_message_log (
+			user_id, model_id, input_msg, output_msg, chat_id,
+			input_token, output_token, first_character_delay, token_rate,
+			msg_id, status, error_msg, chat_topic, agent_id,
+			reply_duration_seconds, create_time
+		) values (
+			#{userId}, #{modelId}, #{inputMsg}, #{outputMsg}, #{chatId},
+			#{inputToken}, #{outputToken}, #{firstCharacterDelay}, #{tokenRate},
+			#{msgId}, #{status}, #{errorMsg}, #{chatTopic}, #{agentId},
+			#{replyDurationSeconds}, #{createTime}
+		)
+	</insert>
+
+	<!-- 基于时间范围、所选模型按月统计会话数量 -->
+	<select id="countConversationsByPeriod" resultType="java.util.LinkedHashMap">
+		select DATE_FORMAT(create_time, ${fmt}) as period,
+		       count(distinct chat_id) as conversationCount
+		from cs_chat_message_log
+		where create_time between #{start} and #{end}
+		<if test="modelIds != null and modelIds.size() > 0">
+			and model_id in
+			<foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+		</if>
+		group by DATE_FORMAT(create_time, ${fmt})
+		order by period
+	</select>
+
+	<!-- 按会话名称分组统计消息数量 -->
+	<select id="countMessagesByChatTopic" resultType="java.util.LinkedHashMap">
+		select chat_topic as chatTopic, count(1) as messageCount
+		from cs_chat_message_log
+		where create_time between #{start} and #{end}
+		<if test="modelIds != null and modelIds.size() > 0">
+			and model_id in
+			<foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+		</if>
+		group by chat_topic
+		order by messageCount desc
+	</select>
+
+	<!-- 按月统计消息数量 -->
+	<select id="countMessagesByPeriod" resultType="java.util.LinkedHashMap">
+		select DATE_FORMAT(create_time, ${fmt}) as period,
+		       count(1) as messageCount
+		from cs_chat_message_log
+		where create_time between #{start} and #{end}
+		<if test="modelIds != null and modelIds.size() > 0">
+			and model_id in
+			<foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+		</if>
+		group by DATE_FORMAT(create_time, ${fmt})
+		order by period
+	</select>
+
+	<!-- 按模型统计token数（若 agent_id 非空，则以智能体名称展示，否则以模型名展示） -->
+	<select id="sumTokensByModelOrAgent" resultType="java.util.LinkedHashMap">
+		select coalesce(a.name, pm.model_name, l.model_id) as name,
+		       sum(l.input_token + l.output_token) as tokenTotal
+		from cs_chat_message_log l
+		left join cs_agent a on a.id = CAST(l.agent_id AS UNSIGNED)
+		left join cs_provider_model pm on pm.model_id = l.model_id
+		where l.create_time between #{start} and #{end}
+		<if test="modelIds != null and modelIds.size() > 0">
+			and l.model_id in
+			<foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+		</if>
+		group by coalesce(a.name, pm.model_name, l.model_id)
+		order by tokenTotal desc
+	</select>
+
+	<!-- 按时间统计token总数（按天） -->
+	<select id="sumTokensByDate" resultType="java.util.LinkedHashMap">
+		select DATE_FORMAT(create_time, '%Y-%m-%d') as day,
+		       sum(input_token + output_token) as tokenTotal
+		from cs_chat_message_log
+		where create_time between #{start} and #{end}
+		<if test="modelIds != null and modelIds.size() > 0">
+			and model_id in
+			<foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+		</if>
+		group by DATE_FORMAT(create_time, '%Y-%m-%d')
+		order by day
+	</select>
+
+	<!-- 按用户统计消息数 -->
+	<select id="countMessagesByUser" resultType="java.util.LinkedHashMap">
+		select user_id as userId, count(1) as messageCount
+		from cs_chat_message_log
+		where create_time between #{start} and #{end}
+		<if test="modelIds != null and modelIds.size() > 0">
+			and model_id in
+			<foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+		</if>
+		group by user_id
+		order by messageCount desc
+	</select>
+
+</mapper>
+
+
