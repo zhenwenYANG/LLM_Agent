@@ -131,6 +131,40 @@
 		order by messageCount desc
 	</select>
 
+	<!-- 分页查询：按会话名称模糊、会话ID精确、时间范围过滤 -->
+	<select id="selectByPage" resultMap="BaseResultMap">
+		SELECT <include refid="Base_Column_List"/>
+		FROM cs_chat_message_log
+		WHERE 1=1
+		<if test="chatTopic != null and chatTopic != ''">
+			AND chat_topic LIKE CONCAT('%', #{chatTopic}, '%')
+		</if>
+		<if test="chatId != null and chatId != ''">
+			AND chat_id = #{chatId}
+		</if>
+		<if test="start != null and end != null">
+			AND create_time BETWEEN #{start} AND #{end}
+		</if>
+		ORDER BY create_time DESC
+		LIMIT #{offset}, #{limit}
+	</select>
+
+	<!-- 统计数量：与 selectByPage 条件一致 -->
+	<select id="countByFilter" resultType="int">
+		SELECT COUNT(1)
+		FROM cs_chat_message_log
+		WHERE 1=1
+		<if test="chatTopic != null and chatTopic != ''">
+			AND chat_topic LIKE CONCAT('%', #{chatTopic}, '%')
+		</if>
+		<if test="chatId != null and chatId != ''">
+			AND chat_id = #{chatId}
+		</if>
+		<if test="start != null and end != null">
+			AND create_time BETWEEN #{start} AND #{end}
+		</if>
+	</select>
+
 </mapper>
 
 

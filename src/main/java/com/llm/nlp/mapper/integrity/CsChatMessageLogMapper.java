@@ -43,6 +43,20 @@ public interface CsChatMessageLogMapper {
     List<Map<String, Object>> countMessagesByUser(@Param("modelIds") List<String> modelIds,
                                                  @Param("start") LocalDateTime start,
                                                  @Param("end") LocalDateTime end);
+
+	// 分页查询会话日志，支持会话名称模糊、时间范围、会话ID精确
+	List<CsChatMessageLog> selectByPage(@Param("chatTopic") String chatTopic,
+										@Param("chatId") String chatId,
+										@Param("start") LocalDateTime start,
+										@Param("end") LocalDateTime end,
+										@Param("offset") int offset,
+										@Param("limit") int limit);
+
+	// 统计会话日志数量（与分页查询条件一致）
+	int countByFilter(@Param("chatTopic") String chatTopic,
+					 @Param("chatId") String chatId,
+					 @Param("start") LocalDateTime start,
+					 @Param("end") LocalDateTime end);
 }
 
 

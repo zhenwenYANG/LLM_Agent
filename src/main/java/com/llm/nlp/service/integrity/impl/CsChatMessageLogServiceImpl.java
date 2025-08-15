@@ -63,6 +63,17 @@ public class CsChatMessageLogServiceImpl implements CsChatMessageLogService {
     public List<Map<String, Object>> countMessagesByUser(java.util.List<String> modelIds, LocalDateTime start, LocalDateTime end) {
         return logMapper.countMessagesByUser(modelIds, start, end);
 	}
+
+	@Override
+	public List<CsChatMessageLog> page(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, int page, int size) {
+		int offset = (page - 1) * size;
+		return logMapper.selectByPage(chatTopic, chatId, start, end, offset, size);
+	}
+
+	@Override
+	public int count(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end) {
+		return logMapper.countByFilter(chatTopic, chatId, start, end);
+	}
 }
 
 

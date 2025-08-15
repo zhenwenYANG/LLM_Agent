@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 
 @RestController
 @RequestMapping("/api/integrity/chat-log")
@@ -123,6 +124,30 @@ public class CsChatMessageLogController {
             LocalDateTime s = parseDateTime(start);
             LocalDateTime e = parseDateTime(end);
             return ApiResult.success(logService.countMessagesByUser(mergeModelIds(null, models), s, e));
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
+    @GetMapping("/page")
+    public ApiResult<Map<String, Object>> page(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false, name = "chatTopic") String chatTopic,
+            @RequestParam(required = false, name = "chatId") String chatId,
+            @RequestParam(required = false, name = "start") String start,
+            @RequestParam(required = false, name = "end") String end) {
+        try {
+            LocalDateTime s = start == null || start.isEmpty() ? null : parseDateTime(start);
+            LocalDateTime e = end == null || end.isEmpty() ? null : parseDateTime(end);
+            List<CsChatMessageLog> list = logService.page(chatTopic, chatId, s, e, page, size);
+            int total = logService.count(chatTopic, chatId, s, e);
+            Map<String, Object> result = new HashMap<>();
+            result.put("list", list);
+            result.put("total", total);
+            result.put("page", page);
+            result.put("size", size);
+            return ApiResult.success(result);
         } catch (IllegalArgumentException ex) {
             return ApiResult.error(ex.getMessage());
         }
