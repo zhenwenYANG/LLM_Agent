@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsEvaluationQueueMapper">
+
+	<resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsEvaluationQueue">
+		<id column="id" property="id" jdbcType="BIGINT"/>
+		<result column="name" property="name" jdbcType="VARCHAR"/>
+		<result column="description" property="description" jdbcType="VARCHAR"/>
+		<result column="dimension_ids" property="dimensionIds" jdbcType="VARCHAR"/>
+		<result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+	</resultMap>
+
+
+	<!-- Dto仅基础字段，由服务层组装维度对象列表 -->
+	<resultMap id="DtoResultMap" type="com.llm.nlp.dto.integrity.EvaluationQueueDto">
+		<id column="id" property="id" jdbcType="BIGINT"/>
+		<result column="name" property="name" jdbcType="VARCHAR"/>
+		<result column="description" property="description" jdbcType="VARCHAR"/>
+		<result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+	</resultMap>
+
+	<sql id="Base_Column_List">
+		id, name, description, dimension_ids, create_time
+	</sql>
+
+	<insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsEvaluationQueue" useGeneratedKeys="true" keyProperty="id">
+		INSERT INTO cs_evaluation_queue (name, description, dimension_ids, create_time)
+		VALUES (#{name}, #{description}, #{dimensionIds}, NOW())
+	</insert>
+
+	<update id="update" parameterType="com.llm.nlp.entity.integrity.CsEvaluationQueue">
+		UPDATE cs_evaluation_queue
+		<set>
+			<if test="name != null">name = #{name},</if>
+			<if test="description != null">description = #{description},</if>
+			<if test="dimensionIds != null">dimension_ids = #{dimensionIds},</if>
+		</set>
+		WHERE id = #{id}
+	</update>
+
+	<delete id="deleteById" parameterType="java.lang.Long">
+		DELETE FROM cs_evaluation_queue WHERE id = #{id}
+	</delete>
+
+	<select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+		SELECT <include refid="Base_Column_List"/>
+		FROM cs_evaluation_queue
+		WHERE id = #{id}
+	</select>
+
+	<!-- 查询队列并关联维度名称（拆分CSV维度ID，汇总名称） -->
+	<select id="selectAllWithDimensions" resultMap="DtoResultMap">
+		SELECT q.id,
+		       q.name,
+		       q.description,
+		       q.create_time,
+		       q.dimension_ids,
+		       GROUP_CONCAT(CONCAT(d.id,':',d.name) ORDER BY d.id SEPARATOR ',') AS dim_pairs
+		FROM cs_evaluation_queue q
+		LEFT JOIN cs_evaluation_dimension d ON FIND_IN_SET(d.id, q.dimension_ids)
+		<where>
+			<if test="name != null and name != ''">
+				AND q.name LIKE CONCAT('%', #{name}, '%')
+			</if>
+		</where>
+		GROUP BY q.id, q.name, q.description, q.create_time, q.dimension_ids
+		ORDER BY q.create_time DESC
+	</select>
+
+	<select id="selectDtoById" parameterType="java.lang.Long" resultMap="DtoResultMap">
+		SELECT q.id,
+		       q.name,
+		       q.description,
+		       q.create_time,
+		       q.dimension_ids,
+		       GROUP_CONCAT(CONCAT(d.id,':',d.name) ORDER BY d.id SEPARATOR ',') AS dim_pairs
+		FROM cs_evaluation_queue q
+		LEFT JOIN cs_evaluation_dimension d ON FIND_IN_SET(d.id, q.dimension_ids)
+		WHERE q.id = #{id}
+		GROUP BY q.id, q.name, q.description, q.create_time, q.dimension_ids
+	</select>
+
+</mapper>
+
+
