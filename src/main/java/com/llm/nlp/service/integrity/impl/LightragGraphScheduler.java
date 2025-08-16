@@ -40,10 +40,11 @@ public class LightragGraphScheduler {
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    // 每2分钟执行一次
+    // 每30s执行一次
     @Scheduled(fixedDelay = 30000L)
     public void run() {
-        KbFileUserDto pending = knowledgeFileMapper.selectNeedGraphByMarkdown();
+        java.time.LocalDateTime threshold = java.time.LocalDateTime.now().minusHours(1);
+        KbFileUserDto pending = knowledgeFileMapper.selectNeedGraphByMarkdown(threshold);
         if (pending == null) {
             return;
         }
@@ -93,7 +94,7 @@ public class LightragGraphScheduler {
 
         HttpEntity<MultiValueMap<String, Object>> req = new HttpEntity<>(body, headers);
         URI uri = URI.create(lightragProperties.getBaseUrl() + lightragProperties.getUploadPath()
-                + "?workspace=" + userId + "&force_new=true");
+                + "?workspace=" + userId + "&force_new=false");
 
         ResponseEntity<String> resp = restTemplate.postForEntity(uri, req, String.class);
         if (!resp.getStatusCode().is2xxSuccessful() || resp.getBody() == null) {

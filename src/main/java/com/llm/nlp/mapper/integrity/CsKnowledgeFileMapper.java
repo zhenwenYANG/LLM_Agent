@@ -45,5 +45,10 @@ public interface CsKnowledgeFileMapper {
     /**
      * 查询 markdown_path 不为空且 graphml_path 为空的记录，并关联知识库拿到 user_id。
      */
-    KbFileUserDto selectNeedGraphByMarkdown();
+    KbFileUserDto selectNeedGraphByMarkdown(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
+
+    /**
+     * 统计最近1小时内 graphml_path 仍为空或为 track_id（upload_%）的记录数
+     */
+    int countGraphmlPendingWithin1h(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
 }

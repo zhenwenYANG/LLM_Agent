@@ -111,7 +111,7 @@
     ORDER BY create_time ASC
   </select>
 
-  <!-- markdown_path 不为空且 graphml_path 为空或为 track_id（upload_*），关联知识库拿 user_id -->
+  <!-- markdown_path 不为空且 graphml_path 为空或为 track_id（upload_*），仅最近1小时，关联知识库拿 user_id -->
   <select id="selectNeedGraphByMarkdown" resultType="com.llm.nlp.dto.integrity.KbFileUserDto">
     <![CDATA[
     SELECT f.id AS fileId,
@@ -126,8 +126,19 @@
            f.graphml_path IS NULL OR f.graphml_path = ''
            OR f.graphml_path LIKE 'upload_%'
       )
+      AND f.create_time >= #{thresholdTime}
     ORDER BY f.id ASC LIMIT 1
     ]]>
+  </select>
+
+  <!-- 统计最近1小时内 graphml_path 为空或为 track_id（upload_%）的记录数 -->
+  <select id="countGraphmlPendingWithin1h" resultType="int">
+    SELECT COUNT(1)
+    FROM cs_knowledge_file
+    WHERE create_time &gt;= #{thresholdTime}
+      AND (
+        graphml_path IS NULL OR graphml_path = '' OR graphml_path LIKE 'upload_%'
+      )
   </select>
 
 </mapper>

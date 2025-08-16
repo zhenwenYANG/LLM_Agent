@@ -20,6 +20,12 @@ public class KnowledgeBaseController {
     @jakarta.annotation.Resource
     private com.llm.nlp.util.JwtUtil jwtUtil;
 
+    @jakarta.annotation.Resource
+    private com.llm.nlp.config.LightragProperties lightragProperties;
+
+    @jakarta.annotation.Resource
+    private com.llm.nlp.mapper.integrity.CsKnowledgeFileMapper knowledgeFileMapper;
+
     public KnowledgeBaseController(KnowledgeBaseService knowledgeBaseService, KnowledgeFileService knowledgeFileService) {
         this.knowledgeBaseService = knowledgeBaseService;
         this.knowledgeFileService = knowledgeFileService;
@@ -183,6 +189,51 @@ public class KnowledgeBaseController {
             return err == null ? ApiResult.success(true, "更新成功") : ApiResult.error(err);
         } catch (Exception e) {
             return ApiResult.error("更新失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 代理调用 Lightrag 上传接口：
+     * - 先检查最近1小时内是否存在 graphml_path 为空或未生成链接的记录，若有则返回系统繁忙
+     * - 否则将文件转发到第三方接口，并返回其原始结果
+     */
+    @PostMapping("/file/lightragUpload")
+    public ApiResult<java.util.Map<String, Object>> lightragUpload(@RequestParam("workspace") Long workspace,
+                                                                   @RequestPart(value = "markdownFile", required = false) MultipartFile markdownFile) {
+        try {
+            if (markdownFile == null || markdownFile.isEmpty()) {
+                return ApiResult.error("文件不能为空");
+            }
+            java.time.LocalDateTime threshold = java.time.LocalDateTime.now().minusHours(1);
+            int pending = knowledgeFileMapper.countGraphmlPendingWithin1h(threshold);
+            if (pending > 0) {
+                return ApiResult.error(429, "系统繁忙，请稍后重试");
+            }
+
+            org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
+            body.add("file", new org.springframework.core.io.ByteArrayResource(markdownFile.getBytes()) {
+                @Override
+                public String getFilename() {
+                    String name = markdownFile.getOriginalFilename();
+                    return (name == null || name.isBlank()) ? "source.md" : name;
+                }
+            });
+            org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+            headers.setContentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA);
+            org.springframework.http.HttpEntity<org.springframework.util.MultiValueMap<String, Object>> req = new org.springframework.http.HttpEntity<>(body, headers);
+            java.net.URI uri = java.net.URI.create(lightragProperties.getBaseUrl() + lightragProperties.getUploadPath()
+                    + "?workspace=" + workspace + "&force_new=false");
+
+            org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate();
+            org.springframework.http.ResponseEntity<String> resp = restTemplate.postForEntity(uri, req, String.class);
+            if (!resp.getStatusCode().is2xxSuccessful() || resp.getBody() == null) {
+                return ApiResult.error("第三方接口调用失败");
+            }
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            java.util.Map<String, Object> data = mapper.readValue(resp.getBody(), java.util.Map.class);
+            return ApiResult.success(data);
+        } catch (Exception e) {
+            return ApiResult.error("调用失败：" + e.getMessage());
         }
     }
 
