@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  server:
+    build: .
+    image: llm_nlp:v1.0
+    container_name: llm_nlp_service
+    ports:
+      - "8033:8033"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:13306/xiaozhi?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=xiaozhi
+      - SPRING_DATASOURCE_PASSWORD=123456
+      # 新增PG向量库连接配置（按需使用）
+      - PG_VECTOR_URL=jdbc:postgresql://pgvector:5432/llm
+      - PG_VECTOR_USERNAME=admin
+      - PG_VECTOR_PASSWORD=Aa1234567890
+    networks:
+      - app-network
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - pgvector  # 确保数据库先启动
+
+  # 新增PG+pgvector服务
+  pgvector:
+    image: ankane/pgvector:v0.5.1
+    container_name: llm_pgvector
+    restart: always
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: Aa1234567890
+      POSTGRES_DB: llm
+    ports:
+      - "5434:5432"  # 主机端口:容器端口
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+    networks:
+      - app-network
+    command: >
+      postgres -c 'shared_preload_libraries=vector'
+               -c 'max_connections=200'
+               -c 'shared_buffers=256MB'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d llm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  pgvector_data:  # 新增PG数据卷
