@@ -127,6 +127,12 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         }
         if (existing == null) return;
 
+        // 将数据库中的 miner_id 统一更新为 output_id，便于后续以 output_id 作为唯一标识
+        if (outputId != null && !outputId.isBlank() && !outputId.equals(existing.getMinerId())) {
+            knowledgeFileMapper.updateMinerIdById(existing.getId(), outputId);
+            existing.setMinerId(outputId);
+        }
+
         // 拉取5个接口并上传至 MinIO
         String prefixUrl = minerUProperties.getBaseUrl() + "/";
         java.util.Map<String, String> apiMap = new java.util.LinkedHashMap<>();
