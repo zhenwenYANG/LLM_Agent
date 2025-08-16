@@ -21,8 +21,8 @@ public interface CsChatMessageLogService {
 
     List<Map<String, Object>> countMessagesByUser(List<String> modelIds, LocalDateTime start, LocalDateTime end);
 
-    // 分页查询会话日志
-    List<CsChatMessageLog> page(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, int page, int size);
+    // 分页查询会话日志（包含当前用户反馈）
+    List<CsChatMessageLog> page(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, String userId, int page, int size);
 
     // 统计满足条件的总数
     int count(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end);

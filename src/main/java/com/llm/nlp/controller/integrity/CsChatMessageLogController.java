@@ -3,6 +3,8 @@ package com.llm.nlp.controller.integrity;
 import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.entity.integrity.CsChatMessageLog;
 import com.llm.nlp.service.integrity.CsChatMessageLogService;
+import com.llm.nlp.service.integrity.CsChatMessageFeedbackService;
+import com.llm.nlp.entity.integrity.CsChatMessageFeedback;
 import com.llm.nlp.util.JwtUtil;
 import io.jsonwebtoken.Claims;
 import jakarta.annotation.Resource;
@@ -26,6 +28,9 @@ public class CsChatMessageLogController {
 
 	@Resource
 	private JwtUtil jwtUtil;
+
+	@Resource
+	private CsChatMessageFeedbackService feedbackService;
 
 	@PostMapping
 	public ApiResult<Boolean> add(@RequestBody CsChatMessageLog log, HttpServletRequest request) {
@@ -56,6 +61,46 @@ public class CsChatMessageLogController {
             return ApiResult.error(ex.getMessage());
         }
     }
+
+	@PostMapping("/feedback")
+	public ApiResult<Boolean> feedback(@RequestBody Map<String, Object> payload, HttpServletRequest request) {
+		Object chatId = payload.get("chatId");
+		Object msgId = payload.get("msgId");
+		Object type = payload.get("type");
+		if (msgId == null || String.valueOf(msgId).isEmpty()) {
+			return ApiResult.error("msgId 不能为空");
+		}
+		if (type == null) {
+			return ApiResult.error("type 不能为空 (0=赞,1=踩)");
+		}
+		int t;
+		try {
+			t = Integer.parseInt(String.valueOf(type));
+		} catch (NumberFormatException e) {
+			return ApiResult.error("type 必须为数字 0 或 1");
+		}
+		if (t != 0 && t != 1) {
+			return ApiResult.error("type 仅支持 0 或 1");
+		}
+		CsChatMessageFeedback fb = new CsChatMessageFeedback();
+		fb.setChatId(chatId == null ? null : String.valueOf(chatId));
+		fb.setMsgId(String.valueOf(msgId));
+		fb.setType(t);
+		// 从 JWT 取 userId
+		String authHeader = request.getHeader("Authorization");
+		if (authHeader != null && authHeader.startsWith("Bearer ")) {
+			String token = authHeader.substring(7);
+			Claims claims = jwtUtil.getClaimsFromToken(token);
+			Object uid = claims.get("userId");
+			if (uid != null) {
+				fb.setUserId(String.valueOf(uid));
+			}
+		}
+		if (fb.getUserId() == null || fb.getUserId().isEmpty()) {
+			return ApiResult.error("未获取到用户信息");
+		}
+		return ApiResult.success(feedbackService.save(fb));
+	}
 
     @GetMapping("/stats/messages/by-chat-topic")
     public ApiResult<List<Map<String, Object>>> messagesByChatTopic(
@@ -136,11 +181,20 @@ public class CsChatMessageLogController {
             @RequestParam(required = false, name = "chatTopic") String chatTopic,
             @RequestParam(required = false, name = "chatId") String chatId,
             @RequestParam(required = false, name = "start") String start,
-            @RequestParam(required = false, name = "end") String end) {
+            @RequestParam(required = false, name = "end") String end,
+            HttpServletRequest request) {
         try {
             LocalDateTime s = start == null || start.isEmpty() ? null : parseDateTime(start);
             LocalDateTime e = end == null || end.isEmpty() ? null : parseDateTime(end);
-            List<CsChatMessageLog> list = logService.page(chatTopic, chatId, s, e, page, size);
+            String uidStr = null;
+            String authHeader = request.getHeader("Authorization");
+            if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                String token = authHeader.substring(7);
+                Claims claims = jwtUtil.getClaimsFromToken(token);
+                Object uid = claims.get("userId");
+                if (uid != null) uidStr = String.valueOf(uid);
+            }
+            List<CsChatMessageLog> list = logService.page(chatTopic, chatId, s, e, uidStr, page, size);
             int total = logService.count(chatTopic, chatId, s, e);
             Map<String, Object> result = new HashMap<>();
             result.put("list", list);

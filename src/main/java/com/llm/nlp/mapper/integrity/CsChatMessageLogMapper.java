@@ -49,6 +49,7 @@ public interface CsChatMessageLogMapper {
 										@Param("chatId") String chatId,
 										@Param("start") LocalDateTime start,
 										@Param("end") LocalDateTime end,
+										@Param("userId") String userId,
 										@Param("offset") int offset,
 										@Param("limit") int limit);
 

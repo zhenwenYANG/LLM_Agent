@@ -23,6 +23,8 @@ public class CsChatMessageLog {
 	private String chatTopic;           // 会话主题名称
 	private String agentId;             // 智能体id
 	private BigDecimal replyDurationSeconds; // 回复耗时(s)=输出token/token传送速率
+	// 当前用户对该消息的反馈：0=赞,1=踩；无记录则为 null（非表字段）
+	private Integer feedbackType;
 	private LocalDateTime createTime;   // 创建时间
 }
 

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsChatMessageFeedbackMapper">
+
+	<resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsChatMessageFeedback">
+		<id column="id" property="id"/>
+		<result column="chat_id" property="chatId"/>
+		<result column="msg_id" property="msgId"/>
+		<result column="user_id" property="userId"/>
+		<result column="type" property="type"/>
+		<result column="create_time" property="createTime"/>
+	</resultMap>
+
+	<sql id="Base_Column_List">
+		id, chat_id, msg_id, user_id, type, create_time
+	</sql>
+
+	<insert id="insert" useGeneratedKeys="true" keyProperty="id">
+		insert into cs_chat_message_feedback (chat_id, msg_id, user_id, type, create_time)
+		values (#{chatId}, #{msgId}, #{userId}, #{type}, #{createTime})
+	</insert>
+
+	<!-- 幂等保存：同一(msg_id, user_id)唯一，存在则更新 type 与 create_time -->
+	<insert id="upsert">
+		insert into cs_chat_message_feedback (chat_id, msg_id, user_id, type, create_time)
+		values (#{feedback.chatId}, #{feedback.msgId}, #{feedback.userId}, #{feedback.type}, #{feedback.createTime})
+		on duplicate key update type=values(type), create_time=values(create_time)
+	</insert>
+
+	<select id="findByMsgIds" resultMap="BaseResultMap">
+		select <include refid="Base_Column_List"/>
+		from cs_chat_message_feedback
+		where msg_id in
+		<foreach collection="msgIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+	</select>
+
+</mapper>
+
+
+
+
