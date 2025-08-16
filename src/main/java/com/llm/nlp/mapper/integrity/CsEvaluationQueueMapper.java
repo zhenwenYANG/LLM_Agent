@@ -21,4 +21,11 @@ public interface CsEvaluationQueueMapper {
 	EvaluationQueueDto selectDtoById(@Param("id") Long id);
 
 	List<EvaluationQueueDto> selectAllWithDimensions(@Param("name") String name);
+
+	// 分页查询与统计
+	List<EvaluationQueueDto> selectPage(@Param("name") String name,
+	                                   @Param("offset") int offset,
+	                                   @Param("limit") int limit);
+
+	int countByName(@Param("name") String name);
 }

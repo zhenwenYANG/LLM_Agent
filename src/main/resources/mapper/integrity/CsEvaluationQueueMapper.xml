@@ -80,6 +80,34 @@
 		GROUP BY q.id, q.name, q.description, q.create_time, q.dimension_ids
 	</select>
 
+	<select id="selectPage" resultMap="DtoResultMap">
+		SELECT q.id,
+		       q.name,
+		       q.description,
+		       q.create_time,
+		       q.dimension_ids,
+		       GROUP_CONCAT(CONCAT(d.id,':',d.name) ORDER BY d.id SEPARATOR ',') AS dim_pairs
+		FROM cs_evaluation_queue q
+		LEFT JOIN cs_evaluation_dimension d ON FIND_IN_SET(d.id, q.dimension_ids)
+		<where>
+			<if test="name != null and name != ''">
+				AND q.name LIKE CONCAT('%', #{name}, '%')
+			</if>
+		</where>
+		GROUP BY q.id, q.name, q.description, q.create_time, q.dimension_ids
+		ORDER BY q.create_time DESC
+		LIMIT #{offset}, #{limit}
+	</select>
+
+	<select id="countByName" resultType="int">
+		SELECT COUNT(1) FROM cs_evaluation_queue q
+		<where>
+			<if test="name != null and name != ''">
+				AND q.name LIKE CONCAT('%', #{name}, '%')
+			</if>
+		</where>
+	</select>
+
 </mapper>
 
 

@@ -18,6 +18,11 @@ public interface CsEvaluationQueueService {
 	List<EvaluationQueueDto> listAll(String name);
 
 	EvaluationQueueDto getDetail(Long id);
+
+	// 分页
+	List<EvaluationQueueDto> page(String name, int page, int size);
+
+	int count(String name);
 }
 
 

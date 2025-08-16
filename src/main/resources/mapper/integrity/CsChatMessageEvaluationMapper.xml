@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsChatMessageEvaluationMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsChatMessageEvaluation">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="message_id" property="messageId" jdbcType="VARCHAR"/>
+        <result column="queue_id" property="queueId" jdbcType="BIGINT"/>
+        <result column="score_json" property="scoreJson" jdbcType="LONGVARCHAR"/>
+        <result column="content_fix" property="contentFix" jdbcType="LONGVARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="evaluator" property="evaluator" jdbcType="VARCHAR"/>
+        <result column="evaluate_time" property="evaluateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <resultMap id="DtoMap" type="com.llm.nlp.dto.integrity.MessageEvaluationDto">
+        <id column="id" property="id"/>
+        <result column="message_id" property="messageId"/>
+        <result column="queue_id" property="queueId"/>
+        <result column="score_json" property="scoreJson"/>
+        <result column="content_fix" property="contentFix"/>
+        <result column="status" property="status"/>
+        <result column="evaluator" property="evaluator"/>
+        <result column="evaluate_time" property="evaluateTime"/>
+        <result column="chat_id" property="chatId"/>
+        <result column="chat_topic" property="chatTopic"/>
+        <result column="input_msg" property="inputMsg"/>
+        <result column="output_msg" property="outputMsg"/>
+    </resultMap>
+
+    <sql id="Base_Columns">id, message_id, queue_id, score_json, content_fix, status, evaluator, evaluate_time</sql>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsChatMessageEvaluation" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cs_chat_message_evaluation (message_id, queue_id, score_json, content_fix, status, evaluator, evaluate_time)
+        VALUES (#{messageId}, #{queueId}, #{scoreJson}, #{contentFix}, #{status}, #{evaluator}, #{evaluateTime})
+    </insert>
+
+    <update id="update" parameterType="com.llm.nlp.entity.integrity.CsChatMessageEvaluation">
+        UPDATE cs_chat_message_evaluation
+        <set>
+            <if test="scoreJson != null">score_json = #{scoreJson},</if>
+            <if test="contentFix != null">content_fix = #{contentFix},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="evaluator != null">evaluator = #{evaluator},</if>
+            <if test="evaluateTime != null">evaluate_time = #{evaluateTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Columns"/>
+        FROM cs_chat_message_evaluation
+        WHERE id = #{id}
+    </select>
+
+    <delete id="deleteById" parameterType="java.lang.Long">
+        DELETE FROM cs_chat_message_evaluation WHERE id = #{id}
+    </delete>
+
+    <select id="findByMsgAndQueue" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Columns"/>
+        FROM cs_chat_message_evaluation
+        WHERE message_id = #{messageId} AND queue_id = #{queueId}
+        LIMIT 1
+    </select>
+
+    <select id="listByQueue" resultMap="DtoMap">
+        SELECT e.id, e.message_id, e.queue_id, e.score_json, e.content_fix, e.status, e.evaluator, e.evaluate_time,
+               l.chat_id, l.chat_topic, l.input_msg, l.output_msg
+        FROM cs_chat_message_evaluation e
+        LEFT JOIN cs_chat_message_log l ON l.msg_id = e.message_id
+        WHERE e.queue_id = #{queueId}
+        <if test="status != null">AND e.status = #{status}</if>
+        ORDER BY e.id DESC
+    </select>
+
+</mapper>
+
+

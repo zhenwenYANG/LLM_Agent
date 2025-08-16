@@ -108,6 +108,21 @@ public class CsEvaluationQueueServiceImpl implements CsEvaluationQueueService {
         return dto;
     }
 
+    @Override
+    public List<EvaluationQueueDto> page(String name, int page, int size) {
+        int offset = (Math.max(page, 1) - 1) * Math.max(size, 1);
+        List<EvaluationQueueDto> list = evaluationQueueMapper.selectPage(name, offset, Math.max(size, 1));
+        for (EvaluationQueueDto dto : list) {
+            assembleDimensions(dto);
+        }
+        return list;
+    }
+
+    @Override
+    public int count(String name) {
+        return evaluationQueueMapper.countByName(name);
+    }
+
     private void assembleDimensions(EvaluationQueueDto dto) {
         CsEvaluationQueue raw = evaluationQueueMapper.selectById(dto.getId());
         if (raw == null || raw.getDimensionIds() == null || raw.getDimensionIds().isEmpty()) {
