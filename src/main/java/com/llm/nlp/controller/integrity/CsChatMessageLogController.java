@@ -71,7 +71,7 @@ public class CsChatMessageLogController {
 			return ApiResult.error("msgId 不能为空");
 		}
 		if (type == null) {
-			return ApiResult.error("type 不能为空 (0=赞,1=踩)");
+			return ApiResult.error("type 不能为空 (0=赞,1=踩,2=取消)");
 		}
 		int t;
 		try {
@@ -79,8 +79,8 @@ public class CsChatMessageLogController {
 		} catch (NumberFormatException e) {
 			return ApiResult.error("type 必须为数字 0 或 1");
 		}
-		if (t != 0 && t != 1) {
-			return ApiResult.error("type 仅支持 0 或 1");
+		if (t != 0 && t != 1 && t != 2) {
+			return ApiResult.error("type 仅支持 0/1/2");
 		}
 		CsChatMessageFeedback fb = new CsChatMessageFeedback();
 		fb.setChatId(chatId == null ? null : String.valueOf(chatId));
@@ -99,7 +99,17 @@ public class CsChatMessageLogController {
 		if (fb.getUserId() == null || fb.getUserId().isEmpty()) {
 			return ApiResult.error("未获取到用户信息");
 		}
-		return ApiResult.success(feedbackService.save(fb));
+		if (t == 2) {
+			// 取消：删除用户对该消息的反馈
+			return ApiResult.success(feedbackService.deleteByMsgIdAndUserId(fb.getMsgId(), fb.getUserId()));
+		} else {
+			// 赞或踩：若已存在则禁止重复
+			int exists = feedbackService.countByMsgIdAndUserId(fb.getMsgId(), fb.getUserId());
+			if (exists > 0) {
+				return ApiResult.error("已评价，不能重复操作！");
+			}
+			return ApiResult.success(feedbackService.save(fb));
+		}
 	}
 
     @GetMapping("/stats/messages/by-chat-topic")

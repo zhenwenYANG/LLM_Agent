@@ -20,16 +20,22 @@ public class CsChatMessageFeedbackServiceImpl implements CsChatMessageFeedbackSe
 		if (feedback.getCreateTime() == null) {
 			feedback.setCreateTime(LocalDateTime.now());
 		}
-		// 优先尝试幂等保存：同一 userId+msgId 仅保留一条，更新 type
-		return feedbackMapper.upsert(feedback) > 0;
+		// 改为纯插入，由唯一约束保证一次性
+		return feedbackMapper.insert(feedback) > 0;
 	}
 
 	@Override
 	public List<CsChatMessageFeedback> findByMsgIds(List<String> msgIds) {
 		return feedbackMapper.findByMsgIds(msgIds);
 	}
+
+	@Override
+	public boolean deleteByMsgIdAndUserId(String msgId, String userId) {
+		return feedbackMapper.deleteByMsgIdAndUserId(msgId, userId) > 0;
+	}
+
+	@Override
+	public int countByMsgIdAndUserId(String msgId, String userId) {
+		return feedbackMapper.countByMsgIdAndUserId(msgId, userId);
+	}
 }
-
-
-
-
