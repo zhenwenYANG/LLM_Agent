@@ -44,6 +44,17 @@ public interface CsChatMessageLogMapper {
                                                  @Param("start") LocalDateTime start,
                                                  @Param("end") LocalDateTime end);
 
+	// 按用户统计token总数
+	List<Map<String, Object>> sumTokensByUser(@Param("modelIds") List<String> modelIds,
+											  @Param("start") LocalDateTime start,
+											  @Param("end") LocalDateTime end);
+
+	// 点赞/踩趋势（按月/天）
+	List<Map<String, Object>> feedbackTrendByPeriod(@Param("modelIds") List<String> modelIds,
+													  @Param("start") LocalDateTime start,
+													  @Param("end") LocalDateTime end,
+													  @Param("fmt") String fmt);
+
 	// 分页查询会话日志，支持会话名称模糊、时间范围、会话ID精确
 	List<CsChatMessageLog> selectByPage(@Param("chatTopic") String chatTopic,
 										@Param("chatId") String chatId,

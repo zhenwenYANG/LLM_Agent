@@ -26,14 +26,14 @@ public class VectorController {
 	@GetMapping("/search")
 	public List<VectorChunkRepository.SearchResult> search(@RequestParam(value = "kbId", required = false) Long kbId,
 	                                                      @RequestParam(value = "fileId", required = false) Long fileId,
-	                                                      @RequestParam("q") String q,
+	                                                      @RequestParam("content") String content,
 	                                                      @RequestParam(value = "k", defaultValue = "10") Integer k) {
 		if (fileId != null) {
-			return vectorizationService.searchByFileId(fileId, q, k);
+			return vectorizationService.searchByFileId(fileId, content, k);
 		}
 		if (kbId == null) {
 			throw new IllegalArgumentException("kbId or fileId must be provided");
 		}
-		return vectorizationService.search(kbId, q, k);
+		return vectorizationService.search(kbId, content, k);
 	}
 }

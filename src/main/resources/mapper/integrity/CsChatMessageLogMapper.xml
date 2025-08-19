@@ -133,6 +133,38 @@
 		order by messageCount desc
 	</select>
 
+	<!-- 按用户统计token总数 -->
+	<select id="sumTokensByUser" resultType="java.util.LinkedHashMap">
+		select user_id as userId,
+		       sum(input_token) as inputTokenTotal,
+		       sum(output_token) as outputTokenTotal,
+		       sum(input_token + output_token) as tokenTotal
+		from cs_chat_message_log
+		where create_time between #{start} and #{end}
+		<if test="modelIds != null and modelIds.size() > 0">
+			and model_id in
+			<foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+		</if>
+		group by user_id
+		order by tokenTotal desc
+	</select>
+
+	<!-- 点赞/踩趋势（按月/天） -->
+	<select id="feedbackTrendByPeriod" resultType="java.util.LinkedHashMap">
+		select DATE_FORMAT(f.create_time, ${fmt}) as period,
+		       sum(case when f.type = 0 then 1 else 0 end) as likeCount,
+		       sum(case when f.type = 1 then 1 else 0 end) as dislikeCount
+		from cs_chat_message_feedback f
+		left join cs_chat_message_log l on l.msg_id = f.msg_id
+		where f.create_time between #{start} and #{end}
+		<if test="modelIds != null and modelIds.size() > 0">
+			and l.model_id in
+			<foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+		</if>
+		group by DATE_FORMAT(f.create_time, ${fmt})
+		order by period
+	</select>
+
 	<!-- 分页查询：按会话名称模糊、会话ID精确、时间范围过滤 -->
 	<select id="selectByPage" resultMap="BaseResultMap">
 		SELECT 

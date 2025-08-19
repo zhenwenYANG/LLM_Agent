@@ -202,6 +202,43 @@ public class CsChatMessageLogController {
         }
     }
 
+    // 新增：按用户统计 输入、输出、总token
+    @GetMapping("/stats/tokens/by-user")
+    public ApiResult<List<Map<String, Object>>> tokensByUser(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
+            return ApiResult.success(logService.sumTokensByUser(mergeModelIds(null, models), s, e));
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
+    // 新增：点赞/踩 趋势（按月/天）
+    @GetMapping("/stats/feedback/period")
+    public ApiResult<List<Map<String, Object>>> feedbackTrendByPeriod(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam(defaultValue = "month") String period,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
+            String fmt = resolveFmt(period);
+            List<Map<String, Object>> rows = logService.feedbackTrendByPeriod(mergeModelIds(null, models), s, e, fmt);
+            Map<String, Number> zeros = new LinkedHashMap<>();
+            zeros.put("likeCount", 0);
+            zeros.put("dislikeCount", 0);
+            List<Map<String, Object>> filled = fillPeriods(rows, s, e, period, "period", zeros);
+            return ApiResult.success(filled);
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
     @GetMapping("/page")
     public ApiResult<Map<String, Object>> page(
             @RequestParam(defaultValue = "1") int page,

@@ -21,6 +21,12 @@ public interface CsChatMessageLogService {
 
     List<Map<String, Object>> countMessagesByUser(List<String> modelIds, LocalDateTime start, LocalDateTime end);
 
+    // 按用户统计token总数
+    List<Map<String, Object>> sumTokensByUser(List<String> modelIds, LocalDateTime start, LocalDateTime end);
+
+    // 点赞/踩趋势（按月/天）
+    List<Map<String, Object>> feedbackTrendByPeriod(List<String> modelIds, LocalDateTime start, LocalDateTime end, String fmt);
+
     // 分页查询会话日志（包含当前用户反馈）
     List<CsChatMessageLog> page(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, String userId, int page, int size);
 

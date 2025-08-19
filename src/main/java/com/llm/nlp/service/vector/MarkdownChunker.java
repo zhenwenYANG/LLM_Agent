@@ -101,6 +101,18 @@ public class MarkdownChunker {
             plain = plain.replaceAll("\u00A0", " ");
             plain = plain.replaceAll("\t", " ");
             plain = plain.replace("\u000B", " ");
+            // HTML 表格等清理：保留单元格文本，行 -> 换行，单元格 -> 空格，删除其余标签
+            plain = plain.replaceAll("(?is)</tr\\s*>", "\n");
+            plain = plain.replaceAll("(?is)</t[hd]\\s*>", " ");
+            plain = plain.replaceAll("(?is)<t[hd][^>]*>", "");
+            plain = plain.replaceAll("(?is)<tr[^>]*>", "");
+            plain = plain.replaceAll("(?is)</?table[^>]*>", "\n");
+            plain = plain.replaceAll("(?is)</?(?:thead|tbody|tfoot)[^>]*>", "\n");
+            plain = plain.replaceAll("(?is)<br\\s*/?>", "\n");
+            plain = plain.replaceAll("(?is)<p[^>]*>", "");
+            plain = plain.replaceAll("(?is)</p>", "\n");
+            // 清除剩余任何 HTML 标签
+            plain = plain.replaceAll("(?is)<[^>]+>", " ");
             plain = plain.replaceAll("[ ]{2,}", " ").trim();
 
             String[] paragraphs = plain.split("\n\\s*\n+");
