@@ -51,4 +51,9 @@ public interface CsKnowledgeFileMapper {
      * 统计最近1小时内 graphml_path 仍为空或为 track_id（upload_%）的记录数
      */
     int countGraphmlPendingWithin1h(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
+
+    /**
+     * 查询 markdown_path 不为空的文件列表（用于向量化计划任务）
+     */
+    java.util.List<CsKnowledgeFile> selectAllWithMarkdown();
 }

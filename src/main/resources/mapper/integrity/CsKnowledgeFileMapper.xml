@@ -141,4 +141,15 @@
       )
   </select>
 
+  <!-- 查询 markdown_path 不为空的所有文件（用于向量化计划任务） -->
+  <select id="selectAllWithMarkdown" resultMap="BaseResultMap">
+    <![CDATA[
+    SELECT id, knowledge_base_id, file_name, file_path, file_size, create_time, miner_id, 
+           pdf_layout_path, content_block_path, enhance_layout_path, content_list_path, markdown_path, graphml_path
+    FROM cs_knowledge_file
+    WHERE markdown_path IS NOT NULL AND markdown_path <> ''
+    ORDER BY create_time DESC
+    ]]>
+  </select>
+
 </mapper>

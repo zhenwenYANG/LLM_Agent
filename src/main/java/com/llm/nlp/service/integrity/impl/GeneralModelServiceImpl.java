@@ -113,6 +113,13 @@ public class GeneralModelServiceImpl implements GeneralModelService {
         messages.add(userMsg);
 
         payload.put("temperature", 0.7);
+        // Explicitly set non-streaming mode
+        payload.put("stream", false);
+        // For DashScope(Qwen) compatible-mode, non-streaming calls must disable thinking
+        String apiHostLower = provider.getApiHost() == null ? "" : provider.getApiHost().toLowerCase();
+        if (apiHostLower.contains("dashscope")) {
+            payload.put("enable_thinking", false);
+        }
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);

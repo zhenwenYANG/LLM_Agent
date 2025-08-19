@@ -21,6 +21,32 @@ mybatis:
   mapper-locations: classpath:mapper/**/*.xml
   type-aliases-package: com.llm.nlp.entity
 
+# Vector datasource (PostgreSQL + pgvector)
+vector:
+  datasource:
+    url: jdbc:postgresql://36.134.37.53:5434/llm
+    username: admin
+    password: Aa1234567890
+  embedding:
+    dimension: 1024  # text-embedding-v4 默认 1024，如有修改请同步表结构
+    provider: dashscope
+    model: text-embedding-v4
+    endpoint: https://dashscope.aliyuncs.com/compatible-mode/v1/embeddings
+    api-key: sk-b7bb9665cd154d9fa9c2feb4cd9ea62f
+    timeout-ms: 10000
+  rerank:
+    # 百炼原生文本排序接口
+    endpoint: https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank
+    model: gte-rerank-v2
+  schema:
+    auto: true
+  init:
+    enabled: true
+  scheduler:
+    enabled: true
+    fixed-delay-ms: 60000
+    batch-size: 10
+
 # Casdoor配置
 casdoor:
   endpoint: https://auth.jszfti.com
