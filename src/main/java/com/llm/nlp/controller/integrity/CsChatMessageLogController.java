@@ -13,11 +13,15 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 
 @RestController
 @RequestMapping("/api/integrity/chat-log")
@@ -53,10 +57,14 @@ public class CsChatMessageLogController {
             @RequestParam String start,
             @RequestParam String end) {
         try {
-            LocalDateTime s = parseDateTime(start);
-            LocalDateTime e = parseDateTime(end);
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
             String fmt = resolveFmt(period);
-            return ApiResult.success(logService.countConversationsByPeriod(mergeModelIds(null, models), s, e, fmt));
+            List<Map<String, Object>> rows = logService.countConversationsByPeriod(mergeModelIds(null, models), s, e, fmt);
+            Map<String, Number> zeros = new LinkedHashMap<>();
+            zeros.put("conversationCount", 0);
+            List<Map<String, Object>> filled = fillPeriods(rows, s, e, period, "period", zeros);
+            return ApiResult.success(filled);
         } catch (IllegalArgumentException ex) {
             return ApiResult.error(ex.getMessage());
         }
@@ -118,8 +126,8 @@ public class CsChatMessageLogController {
             @RequestParam String start,
             @RequestParam String end) {
         try {
-            LocalDateTime s = parseDateTime(start);
-            LocalDateTime e = parseDateTime(end);
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
             return ApiResult.success(logService.countMessagesByChatTopic(mergeModelIds(null, models), s, e));
         } catch (IllegalArgumentException ex) {
             return ApiResult.error(ex.getMessage());
@@ -133,10 +141,14 @@ public class CsChatMessageLogController {
             @RequestParam String start,
             @RequestParam String end) {
         try {
-            LocalDateTime s = parseDateTime(start);
-            LocalDateTime e = parseDateTime(end);
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
             String fmt = resolveFmt(period);
-            return ApiResult.success(logService.countMessagesByPeriod(mergeModelIds(null, models), s, e, fmt));
+            List<Map<String, Object>> rows = logService.countMessagesByPeriod(mergeModelIds(null, models), s, e, fmt);
+            Map<String, Number> zeros = new LinkedHashMap<>();
+            zeros.put("messageCount", 0);
+            List<Map<String, Object>> filled = fillPeriods(rows, s, e, period, "period", zeros);
+            return ApiResult.success(filled);
         } catch (IllegalArgumentException ex) {
             return ApiResult.error(ex.getMessage());
         }
@@ -148,8 +160,8 @@ public class CsChatMessageLogController {
             @RequestParam String start,
             @RequestParam String end) {
         try {
-            LocalDateTime s = parseDateTime(start);
-            LocalDateTime e = parseDateTime(end);
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
             return ApiResult.success(logService.sumTokensByModelOrAgent(mergeModelIds(null, models), s, e));
         } catch (IllegalArgumentException ex) {
             return ApiResult.error(ex.getMessage());
@@ -162,9 +174,15 @@ public class CsChatMessageLogController {
             @RequestParam String start,
             @RequestParam String end) {
         try {
-            LocalDateTime s = parseDateTime(start);
-            LocalDateTime e = parseDateTime(end);
-            return ApiResult.success(logService.sumTokensByDate(mergeModelIds(null, models), s, e));
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
+            List<Map<String, Object>> rows = logService.sumTokensByDate(mergeModelIds(null, models), s, e);
+            Map<String, Number> zeros = new LinkedHashMap<>();
+            zeros.put("inputTokenTotal", 0);
+            zeros.put("outputTokenTotal", 0);
+            zeros.put("tokenTotal", 0);
+            List<Map<String, Object>> filled = fillPeriods(rows, s, e, "day", "day", zeros);
+            return ApiResult.success(filled);
         } catch (IllegalArgumentException ex) {
             return ApiResult.error(ex.getMessage());
         }
@@ -176,8 +194,8 @@ public class CsChatMessageLogController {
             @RequestParam String start,
             @RequestParam String end) {
         try {
-            LocalDateTime s = parseDateTime(start);
-            LocalDateTime e = parseDateTime(end);
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
             return ApiResult.success(logService.countMessagesByUser(mergeModelIds(null, models), s, e));
         } catch (IllegalArgumentException ex) {
             return ApiResult.error(ex.getMessage());
@@ -194,8 +212,8 @@ public class CsChatMessageLogController {
             @RequestParam(required = false, name = "end") String end,
             HttpServletRequest request) {
         try {
-            LocalDateTime s = start == null || start.isEmpty() ? null : parseDateTime(start);
-            LocalDateTime e = end == null || end.isEmpty() ? null : parseDateTime(end);
+            LocalDateTime s = start == null || start.isEmpty() ? null : parseDateTimeStart(start);
+            LocalDateTime e = end == null || end.isEmpty() ? null : parseDateTimeEndInclusive(end);
             String uidStr = null;
             String authHeader = request.getHeader("Authorization");
             if (authHeader != null && authHeader.startsWith("Bearer ")) {
@@ -217,11 +235,10 @@ public class CsChatMessageLogController {
         }
     }
 
-    private LocalDateTime parseDateTime(String value) {
+    private LocalDateTime parseDateTimeStart(String value) {
         if (value == null || value.isEmpty()) {
             throw new IllegalArgumentException("start/end 参数不能为空");
         }
-        // 支持三种格式：yyyy-MM-dd HH:mm:ss、yyyy-MM-dd'T'HH:mm:ss、yyyy-MM-dd
         DateTimeFormatter[] fmts = new DateTimeFormatter[] {
                 DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
                 DateTimeFormatter.ISO_LOCAL_DATE_TIME
@@ -231,13 +248,84 @@ public class CsChatMessageLogController {
                 return LocalDateTime.parse(value, f);
             } catch (DateTimeParseException ignore) { }
         }
-        // 尝试仅日期
         try {
             LocalDate d = LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE);
             return d.atStartOfDay();
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("时间格式错误，支持：yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd'T'HH:mm:ss 或 yyyy-MM-dd");
         }
+    }
+
+    private LocalDateTime parseDateTimeEndInclusive(String value) {
+        if (value == null || value.isEmpty()) {
+            throw new IllegalArgumentException("start/end 参数不能为空");
+        }
+        DateTimeFormatter[] fmts = new DateTimeFormatter[] {
+                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
+                DateTimeFormatter.ISO_LOCAL_DATE_TIME
+        };
+        for (DateTimeFormatter f : fmts) {
+            try {
+                return LocalDateTime.parse(value, f);
+            } catch (DateTimeParseException ignore) { }
+        }
+        try {
+            LocalDate d = LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE);
+            return d.atTime(LocalTime.of(23, 59, 59));
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("时间格式错误，支持：yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd'T'HH:mm:ss 或 yyyy-MM-dd");
+        }
+    }
+
+    private List<Map<String, Object>> fillPeriods(List<Map<String, Object>> rows,
+                                                  LocalDateTime start,
+                                                  LocalDateTime end,
+                                                  String periodType,
+                                                  String periodKey,
+                                                  Map<String, Number> zeroFields) {
+        String p = periodType == null ? "month" : periodType.trim().toLowerCase();
+        List<String> labels = new ArrayList<>();
+        if ("day".equals(p)) {
+            LocalDate d = start.toLocalDate();
+            LocalDate last = end.toLocalDate();
+            while (!d.isAfter(last)) {
+                labels.add(d.format(DateTimeFormatter.ISO_LOCAL_DATE));
+                d = d.plusDays(1);
+            }
+        } else if ("month".equals(p)) {
+            YearMonth m = YearMonth.from(start);
+            YearMonth last = YearMonth.from(end);
+            while (!m.isAfter(last)) {
+                labels.add(m.toString()); // default ISO format yyyy-MM
+                m = m.plusMonths(1);
+            }
+        } else {
+            throw new IllegalArgumentException("period 仅支持 month 或 day");
+        }
+
+        Map<String, Map<String, Object>> byLabel = new LinkedHashMap<>();
+        if (rows != null) {
+            for (Map<String, Object> r : rows) {
+                Object keyVal = r.get(periodKey);
+                if (keyVal != null) {
+                    byLabel.put(String.valueOf(keyVal), r);
+                }
+            }
+        }
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (String label : labels) {
+            Map<String, Object> r = byLabel.get(label);
+            if (r == null) {
+                r = new LinkedHashMap<>();
+                r.put(periodKey, label);
+                for (Map.Entry<String, Number> e : zeroFields.entrySet()) {
+                    r.put(e.getKey(), e.getValue());
+                }
+            }
+            result.add(r);
+        }
+        return result;
     }
 
     private String resolveFmt(String period) {
