@@ -55,6 +55,23 @@ public interface CsChatMessageLogMapper {
 													  @Param("end") LocalDateTime end,
 													  @Param("fmt") String fmt);
 
+	// 平均输出效率（token_rate）（按月/天）
+    List<Map<String, Object>> avgTokenRateByPeriod(@Param("modelIds") List<String> modelIds,
+                                                  @Param("start") LocalDateTime start,
+                                                  @Param("end") LocalDateTime end,
+                                                  @Param("fmt") String fmt);
+
+    // 各模型首字时延分位统计
+    List<Map<String, Object>> percentileDelayByModel(@Param("modelIds") List<String> modelIds,
+                                                    @Param("start") LocalDateTime start,
+                                                    @Param("end") LocalDateTime end);
+
+    // 首字时延分位趋势（按月/天）
+    List<Map<String, Object>> percentileDelayTrendByPeriod(@Param("modelIds") List<String> modelIds,
+                                                          @Param("start") LocalDateTime start,
+                                                          @Param("end") LocalDateTime end,
+                                                          @Param("fmt") String fmt);
+
 	// 分页查询会话日志，支持会话名称模糊、时间范围、会话ID精确
 	List<CsChatMessageLog> selectByPage(@Param("chatTopic") String chatTopic,
 										@Param("chatId") String chatId,

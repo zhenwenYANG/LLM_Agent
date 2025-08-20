@@ -27,6 +27,15 @@ public interface CsChatMessageLogService {
     // 点赞/踩趋势（按月/天）
     List<Map<String, Object>> feedbackTrendByPeriod(List<String> modelIds, LocalDateTime start, LocalDateTime end, String fmt);
 
+    // 平均输出效率（token_rate）（按月/天）
+    List<Map<String, Object>> avgTokenRateByPeriod(List<String> modelIds, LocalDateTime start, LocalDateTime end, String fmt);
+
+    // 各模型首字时延分位统计
+    List<Map<String, Object>> percentileDelayByModel(List<String> modelIds, LocalDateTime start, LocalDateTime end);
+
+    // 首字时延分位趋势（按月/天）
+    List<Map<String, Object>> percentileDelayTrendByPeriod(List<String> modelIds, LocalDateTime start, LocalDateTime end, String fmt);
+
     // 分页查询会话日志（包含当前用户反馈）
     List<CsChatMessageLog> page(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, String userId, int page, int size);
 

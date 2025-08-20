@@ -209,6 +209,79 @@
 		</if>
 	</select>
 
+    <!-- 平均输出效率（token_rate）（按月/天） -->
+    <select id="avgTokenRateByPeriod" resultType="java.util.LinkedHashMap">
+        select DATE_FORMAT(create_time, ${fmt}) as period,
+               ROUND(avg(token_rate), 2) as avgTokenRate
+        from cs_chat_message_log
+        where token_rate is not null
+          and create_time between #{start} and #{end}
+        <if test="modelIds != null and modelIds.size() > 0">
+            and model_id in
+            <foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+        </if>
+        group by DATE_FORMAT(create_time, ${fmt})
+        order by period
+    </select>
+
+    <!-- 各模型首字时延分位统计 (P50/P90/P95/P99) -->
+    <select id="percentileDelayByModel" resultType="java.util.LinkedHashMap">
+        SELECT 
+            model_id AS modelId,
+            ROUND(SUBSTRING_INDEX(SUBSTRING_INDEX(vals, ',', p50_idx), ',', -1), 2) AS p50,
+            ROUND(SUBSTRING_INDEX(SUBSTRING_INDEX(vals, ',', p90_idx), ',', -1), 2) AS p90,
+            ROUND(SUBSTRING_INDEX(SUBSTRING_INDEX(vals, ',', p95_idx), ',', -1), 2) AS p95,
+            ROUND(SUBSTRING_INDEX(SUBSTRING_INDEX(vals, ',', p99_idx), ',', -1), 2) AS p99
+        FROM (
+            SELECT 
+                model_id,
+                GROUP_CONCAT(first_character_delay ORDER BY first_character_delay) AS vals,
+                COUNT(*) AS cnt,
+                FLOOR((COUNT(*) + 1) * 0.50) AS p50_idx,
+                FLOOR((COUNT(*) + 1) * 0.90) AS p90_idx,
+                FLOOR((COUNT(*) + 1) * 0.95) AS p95_idx,
+                FLOOR((COUNT(*) + 1) * 0.99) AS p99_idx
+            FROM cs_chat_message_log
+            WHERE first_character_delay IS NOT NULL
+              AND create_time BETWEEN #{start} AND #{end}
+            <if test="modelIds != null and modelIds.size() > 0">
+                AND model_id IN
+                <foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+            </if>
+            GROUP BY model_id
+        ) AS t
+        ORDER BY model_id
+    </select>
+
+    <!-- 首字时延分位趋势（按月/天） -->
+    <select id="percentileDelayTrendByPeriod" resultType="java.util.LinkedHashMap">
+        SELECT 
+            period,
+            ROUND(SUBSTRING_INDEX(SUBSTRING_INDEX(vals, ',', p50_idx), ',', -1), 2) AS p50,
+            ROUND(SUBSTRING_INDEX(SUBSTRING_INDEX(vals, ',', p90_idx), ',', -1), 2) AS p90,
+            ROUND(SUBSTRING_INDEX(SUBSTRING_INDEX(vals, ',', p95_idx), ',', -1), 2) AS p95,
+            ROUND(SUBSTRING_INDEX(SUBSTRING_INDEX(vals, ',', p99_idx), ',', -1), 2) AS p99
+        FROM (
+            SELECT 
+                DATE_FORMAT(create_time, ${fmt}) AS period,
+                GROUP_CONCAT(first_character_delay ORDER BY first_character_delay) AS vals,
+                COUNT(*) AS cnt,
+                FLOOR((COUNT(*) + 1) * 0.50) AS p50_idx,
+                FLOOR((COUNT(*) + 1) * 0.90) AS p90_idx,
+                FLOOR((COUNT(*) + 1) * 0.95) AS p95_idx,
+                FLOOR((COUNT(*) + 1) * 0.99) AS p99_idx
+            FROM cs_chat_message_log
+            WHERE first_character_delay IS NOT NULL
+              AND create_time BETWEEN #{start} AND #{end}
+            <if test="modelIds != null and modelIds.size() > 0">
+                AND model_id IN
+                <foreach collection="modelIds" item="mid" open="(" separator="," close=")">#{mid}</foreach>
+            </if>
+            GROUP BY DATE_FORMAT(create_time, ${fmt})
+        ) AS t
+        ORDER BY period
+    </select>
+    
 </mapper>
 
 

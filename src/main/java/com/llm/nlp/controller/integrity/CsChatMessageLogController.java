@@ -239,6 +239,66 @@ public class CsChatMessageLogController {
         }
     }
 
+    // 平均输出效率（token_rate）趋势
+    @GetMapping("/stats/efficiency/period")
+    public ApiResult<List<Map<String, Object>>> efficiencyByPeriod(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam(defaultValue = "month") String period,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
+            String fmt = resolveFmt(period);
+            List<Map<String, Object>> rows = logService.avgTokenRateByPeriod(mergeModelIds(null, models), s, e, fmt);
+            Map<String, Number> zeros = new LinkedHashMap<>();
+            zeros.put("avgTokenRate", 0);
+            List<Map<String, Object>> filled = fillPeriods(rows, s, e, period, "period", zeros);
+            return ApiResult.success(filled);
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
+    // 各模型首字时延分位统计
+    @GetMapping("/stats/delay/percentile-by-model")
+    public ApiResult<List<Map<String, Object>>> delayPercentileByModel(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
+            return ApiResult.success(logService.percentileDelayByModel(mergeModelIds(null, models), s, e));
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
+    // 首字时延分位趋势（按月/天）
+    @GetMapping("/stats/delay/percentile-period")
+    public ApiResult<List<Map<String, Object>>> delayPercentileTrendByPeriod(
+            @RequestParam(required = false, name = "models") String models,
+            @RequestParam(defaultValue = "month") String period,
+            @RequestParam String start,
+            @RequestParam String end) {
+        try {
+            LocalDateTime s = parseDateTimeStart(start);
+            LocalDateTime e = parseDateTimeEndInclusive(end);
+            String fmt = resolveFmt(period);
+            List<Map<String, Object>> rows = logService.percentileDelayTrendByPeriod(mergeModelIds(null, models), s, e, fmt);
+            Map<String, Number> zeros = new LinkedHashMap<>();
+            zeros.put("p50", 0);
+            zeros.put("p90", 0);
+            zeros.put("p95", 0);
+            zeros.put("p99", 0);
+            List<Map<String, Object>> filled = fillPeriods(rows, s, e, period, "period", zeros);
+            return ApiResult.success(filled);
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
+
     @GetMapping("/page")
     public ApiResult<Map<String, Object>> page(
             @RequestParam(defaultValue = "1") int page,
