@@ -115,21 +115,51 @@ public class ChatEvaluationController {
 	}
 
 	// ====== 消息加入队列 ======
-	@PostMapping("/queue/enqueue")
-	public ApiResult<Boolean> enqueue(@RequestBody Map<String, Object> payload) {
-		Object messageId = payload.get("messageId");
-		Object queueId = payload.get("queueId");
-		if (messageId == null || String.valueOf(messageId).isEmpty()) {
-			return ApiResult.error("messageId 不能为空");
-		}
-		if (queueId == null) {
-			return ApiResult.error("queueId 不能为空");
-		}
-		Long qid;
-		try { qid = Long.valueOf(String.valueOf(queueId)); } catch (NumberFormatException e) { return ApiResult.error("queueId 非法"); }
-		String err = messageEvaluationService.enqueue(String.valueOf(messageId), qid);
-		return err == null ? ApiResult.success(true, "加入成功") : ApiResult.error(err);
-	}
+    @PostMapping("/queue/enqueue")
+    public ApiResult<?> enqueue(@RequestBody Map<String, Object> payload) {
+        Object queueIdObj = payload.get("queueId");
+        if (queueIdObj == null) {
+            return ApiResult.error("queueId 不能为空");
+        }
+        Long queueId;
+        try {
+            queueId = Long.valueOf(String.valueOf(queueIdObj));
+        } catch (NumberFormatException e) {
+            return ApiResult.error("queueId 非法");
+        }
+
+        Object idsObj = payload.get("messageIds");
+        if (idsObj == null) {
+            return ApiResult.error("messageIds 不能为空");
+        }
+
+        java.util.List<String> messageIds;
+        if (idsObj instanceof java.util.Collection) {
+            messageIds = new java.util.ArrayList<>();
+            for (Object o : (java.util.Collection<?>) idsObj) {
+                messageIds.add(String.valueOf(o));
+            }
+        } else if (idsObj instanceof String) {
+            messageIds = java.util.Arrays.asList(String.valueOf(idsObj).split(","));
+        } else {
+            return ApiResult.error("messageIds 类型不支持");
+        }
+
+        try {
+            @SuppressWarnings("unchecked")
+            java.util.Map<String, java.util.List<String>> result =
+                    (java.util.Map<String, java.util.List<String>>) messageEvaluationService.enqueueBatch(messageIds, queueId);
+
+            java.util.List<String> fail = result.get("fail");
+            if (fail != null && !fail.isEmpty()) {
+                // 有任何失败立即返回错误信息（取第一条或全部拼接）
+                return ApiResult.error(String.join("; ", fail));
+            }
+            return ApiResult.success(result.get("success"), "加入成功");
+        } catch (IllegalArgumentException ex) {
+            return ApiResult.error(ex.getMessage());
+        }
+    }
 
 	// ====== 队列消息打分（编辑） ======
 	@PutMapping("/queue/evaluation/{id}")

@@ -77,6 +77,51 @@ public class CsChatMessageEvaluationServiceImpl implements CsChatMessageEvaluati
     public CsChatMessageEvaluation getById(Long id) {
         return evaluationMapper.selectById(id);
     }
+
+    @Override
+    @Transactional
+    public java.util.Map<String, java.util.List<String>> enqueueBatch(java.util.List<String> messageIds, Long queueId) {
+        java.util.Map<String, java.util.List<String>> res = new java.util.HashMap<>();
+        java.util.List<String> success = new java.util.ArrayList<>();
+        java.util.List<String> fail = new java.util.ArrayList<>();
+        res.put("success", success);
+        res.put("fail", fail);
+
+        // 基础校验
+        if (queueId == null) {
+            fail.add("queueId 不能为空");
+            return res;
+        }
+        if (messageIds == null || messageIds.isEmpty()) {
+            fail.add("messageIds 不能为空");
+            return res;
+        }
+        CsEvaluationQueue q = queueMapper.selectById(queueId);
+        if (q == null) {
+            fail.add("队列不存在");
+            return res;
+        }
+
+        for (String midRaw : messageIds) {
+            String mid = midRaw == null ? null : midRaw.trim();
+            if (mid == null || mid.isEmpty()) {
+                fail.add(String.valueOf(midRaw) + ":messageId 不能为空");
+                continue;
+            }
+            CsChatMessageEvaluation exists = evaluationMapper.findByMsgAndQueue(mid, queueId);
+            if (exists != null) {
+                fail.add(mid + ":该消息已在队列中");
+                continue;
+            }
+            CsChatMessageEvaluation e = new CsChatMessageEvaluation();
+            e.setMessageId(mid);
+            e.setQueueId(queueId);
+            e.setStatus(0);
+            evaluationMapper.insert(e);
+            success.add(mid);
+        }
+        return res;
+    }
 }
 
 
