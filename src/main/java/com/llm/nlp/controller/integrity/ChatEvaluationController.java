@@ -152,13 +152,52 @@ public class ChatEvaluationController {
 
             java.util.List<String> fail = result.get("fail");
             if (fail != null && !fail.isEmpty()) {
-                // 有任何失败立即返回错误信息（取第一条或全部拼接）
-                return ApiResult.error(String.join("; ", fail));
+                return ApiResult.error(fail.get(0));
             }
             return ApiResult.success(result.get("success"), "加入成功");
         } catch (IllegalArgumentException ex) {
             return ApiResult.error(ex.getMessage());
         }
+    }
+
+	// ====== 消息批量退出队列 ======
+    @PostMapping("/queue/dequeue")
+    public ApiResult<?> dequeue(@RequestBody java.util.Map<String, Object> payload) {
+        Object queueIdObj = payload.get("queueId");
+        if (queueIdObj == null) {
+            return ApiResult.error("queueId 不能为空");
+        }
+        Long queueId;
+        try {
+            queueId = Long.valueOf(String.valueOf(queueIdObj));
+        } catch (NumberFormatException e) {
+            return ApiResult.error("queueId 非法");
+        }
+
+        Object idsObj = payload.get("messageIds");
+        if (idsObj == null) {
+            return ApiResult.error("messageIds 不能为空");
+        }
+
+        java.util.List<String> messageIds;
+        if (idsObj instanceof java.util.Collection) {
+            messageIds = new java.util.ArrayList<>();
+            for (Object o : (java.util.Collection<?>) idsObj) {
+                messageIds.add(String.valueOf(o));
+            }
+        } else if (idsObj instanceof String) {
+            messageIds = java.util.Arrays.asList(String.valueOf(idsObj).split(","));
+        } else {
+            return ApiResult.error("messageIds 类型不支持");
+        }
+
+        java.util.Map<String, java.util.List<String>> result = messageEvaluationService.dequeueBatch(messageIds, queueId);
+        java.util.List<String> fail = result.get("fail");
+        if (fail != null && !fail.isEmpty()) {
+            // 只要有一条失败立即返回首条失败信息
+            return ApiResult.error(fail.get(0));
+        }
+        return ApiResult.success(result.get("success"), "退出成功");
     }
 
 	// ====== 队列消息打分（编辑） ======

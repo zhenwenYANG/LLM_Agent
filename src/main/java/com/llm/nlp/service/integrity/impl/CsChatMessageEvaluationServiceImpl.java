@@ -122,6 +122,56 @@ public class CsChatMessageEvaluationServiceImpl implements CsChatMessageEvaluati
         }
         return res;
     }
+
+    @Override
+    @Transactional
+    public java.util.Map<String, java.util.List<String>> dequeueBatch(java.util.List<String> messageIds, Long queueId) {
+        java.util.Map<String, java.util.List<String>> res = new java.util.HashMap<>();
+        java.util.List<String> success = new java.util.ArrayList<>();
+        java.util.List<String> fail = new java.util.ArrayList<>();
+        res.put("success", success);
+        res.put("fail", fail);
+
+        // 基础校验
+        if (queueId == null) {
+            fail.add("queueId 不能为空");
+            return res;
+        }
+        if (messageIds == null || messageIds.isEmpty()) {
+            fail.add("messageIds 不能为空");
+            return res;
+        }
+
+        java.util.List<Long> deleteIds = new java.util.ArrayList<>();
+
+        for (String midRaw : messageIds) {
+            String mid = midRaw == null ? null : midRaw.trim();
+            if (mid == null || mid.isEmpty()) {
+                fail.add(String.valueOf(midRaw) + ":messageId 不能为空");
+                break;
+            }
+            CsChatMessageEvaluation exists = evaluationMapper.findByMsgAndQueue(mid, queueId);
+            if (exists == null) {
+                fail.add(mid + ":该消息不在队列中");
+                break;
+            }
+            deleteIds.add(exists.getId());
+            success.add(mid);
+        }
+
+        // 如果有失败，抛出 RuntimeException 触发事务回滚并返回
+        if (!fail.isEmpty()) {
+            // 清空 success 因为未真正执行删除
+            success.clear();
+            return res;
+        }
+
+        // 全部校验通过后再批量删除
+        for (Long id : deleteIds) {
+            evaluationMapper.deleteById(id);
+        }
+        return res;
+    }
 }
 
 

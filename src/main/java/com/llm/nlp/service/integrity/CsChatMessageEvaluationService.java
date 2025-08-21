@@ -13,6 +13,9 @@ public interface CsChatMessageEvaluationService {
     // 批量将多条消息加入指定队列，返回成功与失败列表
     java.util.Map<String, java.util.List<String>> enqueueBatch(java.util.List<String> messageIds, Long queueId);
 
+    // 批量将多条消息从指定队列移除
+    java.util.Map<String, java.util.List<String>> dequeueBatch(java.util.List<String> messageIds, Long queueId);
+
     // 对队列中的消息进行打分编辑
     String scoreAndUpdate(Long id, String scoreJson, String contentFix, Integer status, String evaluator);
 
