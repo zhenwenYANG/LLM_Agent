@@ -12,4 +12,7 @@ public class EvaluationQueueDto {
     private String description;
     private List<DimensionDto> dimensions;
     private LocalDateTime createTime;
+
+    // 队列关联的消息列表（分页接口需要）
+    private List<MessageEvaluationDto> messages;
 }

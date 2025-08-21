@@ -6,6 +6,7 @@ import com.llm.nlp.entity.integrity.CsEvaluationDimension;
 import com.llm.nlp.entity.integrity.CsEvaluationQueue;
 import com.llm.nlp.mapper.integrity.CsEvaluationDimensionMapper;
 import com.llm.nlp.mapper.integrity.CsEvaluationQueueMapper;
+import com.llm.nlp.mapper.integrity.CsChatMessageEvaluationMapper;
 import com.llm.nlp.service.integrity.CsEvaluationQueueService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,9 @@ public class CsEvaluationQueueServiceImpl implements CsEvaluationQueueService {
 
     @Resource
     private CsEvaluationDimensionMapper evaluationDimensionMapper;
+
+    @Resource
+    private CsChatMessageEvaluationMapper messageEvaluationMapper;
 
     @Override
     @Transactional
@@ -114,6 +118,9 @@ public class CsEvaluationQueueServiceImpl implements CsEvaluationQueueService {
         List<EvaluationQueueDto> list = evaluationQueueMapper.selectPage(name, offset, Math.max(size, 1));
         for (EvaluationQueueDto dto : list) {
             assembleDimensions(dto);
+
+            // 追加关联消息列表（不按状态过滤）
+            dto.setMessages(messageEvaluationMapper.listByQueue(dto.getId(), null));
         }
         return list;
     }
