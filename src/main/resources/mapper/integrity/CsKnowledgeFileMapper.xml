@@ -152,4 +152,40 @@
     ]]>
   </select>
 
+  <!-- 查询 content_list_path、markdown_path 均不为空且 graphml_path 为空或非 http 开头的记录（1小时内），关联知识库拿 user_id -->
+  <select id="selectNeedBuildGraph" resultType="com.llm.nlp.dto.integrity.KbFileUserDto">
+    <![CDATA[
+    SELECT f.id AS fileId,
+           f.knowledge_base_id AS knowledgeBaseId,
+           f.content_list_path AS contentListPath,
+           f.markdown_path AS markdownPath,
+           f.graphml_path AS graphmlPath,
+           k.user_id AS userId
+    FROM cs_knowledge_file f
+    JOIN cs_knowledge k ON k.id = f.knowledge_base_id
+    WHERE (f.content_list_path IS NOT NULL AND f.content_list_path <> '')
+      AND (f.markdown_path IS NOT NULL AND f.markdown_path <> '')
+      AND (
+            f.graphml_path IS NULL OR f.graphml_path = ''
+        )
+      AND f.create_time >= #{thresholdTime}
+    ORDER BY f.id ASC LIMIT 1
+    ]]>
+  </select>
+
+  <!-- 查询 graphml_path 不为空且不以 http 开头的记录（1小时内），关联知识库拿 user_id -->
+  <select id="selectNeedDownloadGraph" resultType="com.llm.nlp.dto.integrity.KbFileUserDto">
+    <![CDATA[
+    SELECT f.id AS fileId,
+           f.knowledge_base_id AS knowledgeBaseId,
+           f.graphml_path AS graphmlPath,
+           k.user_id AS userId
+    FROM cs_knowledge_file f
+    JOIN cs_knowledge k ON k.id = f.knowledge_base_id
+    WHERE (f.graphml_path IS NOT NULL AND f.graphml_path <> '' AND f.graphml_path NOT LIKE 'http%')
+      AND f.create_time >= #{thresholdTime}
+    ORDER BY f.id ASC LIMIT 1
+    ]]>
+  </select>
+
 </mapper>

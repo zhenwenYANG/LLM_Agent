@@ -24,9 +24,18 @@ import java.net.URL;
 import java.time.Duration;
 
 /**
+ * *******************************弃用******************************************
+ * *****************************************************************************
+ * *****************************************************************************
+ * *****************************************************************************
+ * *****************************************************************************
+ * *****************************************************************************
+ * *****************************************************************************
+ * *****************************************************************************
+ * *****************************************************************************
  * 定时扫描：将已有 markdown 上传到 Lightrag，轮询获取 graph_content，回填 graphml_path。
  */
-@Component
+//@Component
 public class LightragGraphScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(LightragGraphScheduler.class);
@@ -41,7 +50,7 @@ public class LightragGraphScheduler {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     // 每30s执行一次
-    @Scheduled(fixedDelay = 30000L)
+//    @Scheduled(fixedDelay = 30000L)
     public void run() {
         java.time.LocalDateTime threshold = java.time.LocalDateTime.now().minusHours(1);
         KbFileUserDto pending = knowledgeFileMapper.selectNeedGraphByMarkdown(threshold);

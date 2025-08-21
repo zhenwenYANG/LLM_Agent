@@ -56,4 +56,14 @@ public interface CsKnowledgeFileMapper {
      * 查询 markdown_path 不为空的文件列表（用于向量化计划任务）
      */
     java.util.List<CsKnowledgeFile> selectAllWithMarkdown();
+
+    /**
+     * 查询最近1小时内 content_list_path 与 markdown_path 均不为空，且 graphml_path 为空或非 http 地址（未上传过）的首条记录
+     */
+    KbFileUserDto selectNeedBuildGraph(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
+
+    /**
+     * 查询最近1小时内 graphml_path 不为空且不以 "http" 开头（表示存储的是 jobId）的首条记录
+     */
+    KbFileUserDto selectNeedDownloadGraph(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
 }

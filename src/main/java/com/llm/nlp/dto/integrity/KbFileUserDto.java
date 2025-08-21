@@ -11,6 +11,9 @@ public class KbFileUserDto {
     private Long knowledgeBaseId;
     private String markdownPath;
     private String graphmlPath;
+    private String fileName;
+    /** content_list_path column */
+    private String contentListPath;
     private Long userId;
 }
 
