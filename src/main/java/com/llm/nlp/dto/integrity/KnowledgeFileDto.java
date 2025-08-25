@@ -18,4 +18,9 @@ public class KnowledgeFileDto {
     private String contentListPath;
     private String markdownPath;
     private String graphmlPath;
+
+    /**
+     * 解析状态：成功、失败、识别中
+     */
+    private Integer status;
 } 

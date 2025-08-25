@@ -152,12 +152,34 @@ public class GraphBuildScheduler {
                 }
             }
 
-            // 4. Assume bytes are already UTF-8 – upload as-is
-            return respBytes;
+            // 4. Assume bytes are already UTF-8 – sanitize and upload
+            return sanitizeXml(respBytes);
         } catch (Exception ex) {
             log.debug("getGraphmlContent error: {}", ex.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Remove characters that are not allowed in XML 1.0: all control chars below 0x20 except
+     * TAB(0x09), LF(0x0A) and CR(0x0D). Also strips the NUL(0x00) byte which is the main cause
+     * of "Char 0x0 out of allowed range" browser error.
+     */
+    private byte[] sanitizeXml(byte[] utf8Bytes) {
+        if (utf8Bytes == null || utf8Bytes.length == 0) return utf8Bytes;
+        int len = utf8Bytes.length;
+        byte[] buf = new byte[len];
+        int pos = 0;
+        for (byte b : utf8Bytes) {
+            int v = b & 0xFF;
+            if (v == 0x09 || v == 0x0A || v == 0x0D || v >= 0x20) {
+                buf[pos++] = b;
+            }
+        }
+        if (pos == len) {
+            return utf8Bytes; // nothing removed
+        }
+        return java.util.Arrays.copyOf(buf, pos);
     }
 
     private byte[] readBytesFromUrl(String urlStr) throws Exception {

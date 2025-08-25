@@ -8,6 +8,8 @@ import com.llm.nlp.service.integrity.KnowledgeFileService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -173,6 +175,32 @@ public class KnowledgeBaseController {
     public ApiResult<List<KnowledgeFileDto>> listKnowledgeFiles(@RequestParam("knowledgeBaseId") Long knowledgeBaseId) {
         try {
             List<KnowledgeFileDto> list = knowledgeFileService.getFiles(knowledgeBaseId);
+
+            // 根据业务规则补充状态字段
+            LocalDateTime now = LocalDateTime.now();
+            for (KnowledgeFileDto dto : list) {
+                Integer status;
+                String graphmlPath = dto.getGraphmlPath();
+
+                boolean hasGraphmlLink = graphmlPath != null && graphmlPath.startsWith("http");
+                if (hasGraphmlLink) {
+                    status = 0;
+                } else {
+                    LocalDateTime createTime = dto.getCreateTime();
+                    if (createTime == null) {
+                        // 无创建时间信息，默认识别中
+                        status = 1;
+                    } else {
+                        long hours = Duration.between(createTime, now).toHours();
+                        if (hours > 1) {
+                            status = 2;
+                        } else {
+                            status = 1;
+                        }
+                    }
+                }
+                dto.setStatus(status);
+            }
             return ApiResult.success(list);
         } catch (Exception e) {
             return ApiResult.error("查询失败：" + e.getMessage());
