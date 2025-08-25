@@ -81,7 +81,8 @@ public class GraphBuildScheduler {
             if (xmlBytes == null || xmlBytes.length == 0) {
                 return; // still pending
             }
-            String objectName = "knowledge_file/graph_file/" + record.getUserId() + "/" + jobId + ".graphml";
+            // Store under {userId}/{jobId}/graph_chunk_entity_relation.graphml (jobId acts as uuid directory)
+            String objectName = "knowledge_file/graph_file/" + record.getUserId() + "/" + jobId + "/graph_chunk_entity_relation.graphml";
             String minioUrl = minioService.uploadBytes(xmlBytes, objectName, "application/xml");
             knowledgeFileMapper.updateGraphmlPath(record.getFileId(), minioUrl);
         } catch (Exception ex) {
@@ -111,14 +112,48 @@ public class GraphBuildScheduler {
         return root.has("job_id") ? root.get("job_id").asText() : null;
     }
 
+    /**
+     * Download graphml bytes from graph service. The service may return the XML in UTF-16 encoding
+     * which contains NUL (0x00) bytes when interpreted as UTF-8. To avoid uploading a broken file
+     * we always fetch the raw bytes and, if necessary, convert UTF-16 (LE/BE) to standard UTF-8.
+     *
+     * @param jobId build job id
+     * @return graphml content encoded in UTF-8, or {@code null} if the job is still processing or
+     *         any error occurs
+     */
     private byte[] getGraphmlContent(String jobId) {
         try {
             String url = graphProperties.getBaseUrl() + graphProperties.getGraphmlPrefix() + jobId;
-            String resp = restTemplate.getForObject(url, String.class);
-            if (resp == null || !resp.trim().startsWith("<")) {
-                return null; // still processing
+
+            // 1. Fetch raw bytes directly to avoid premature charset decoding
+            byte[] respBytes = restTemplate.getForObject(url, byte[].class);
+            if (respBytes == null || respBytes.length == 0) {
+                return null; // still processing or empty
             }
-            return resp.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
+            // 2. A quick “pending” safeguard – many services respond with plain text when job not ready
+            String head = new String(respBytes, 0, Math.min(respBytes.length, 32), java.nio.charset.StandardCharsets.UTF_8).trim();
+            if (!head.startsWith("<")) {
+                // Probably still in queue (e.g. returns "pending")
+                return null;
+            }
+
+            // 3. Detect UTF-16 BOM and convert to UTF-8 to get rid of embedded NUL bytes
+            if (respBytes.length >= 2) {
+                byte b0 = respBytes[0];
+                byte b1 = respBytes[1];
+                if (b0 == (byte) 0xFE && b1 == (byte) 0xFF) { // UTF-16 BE
+                    String xml = new String(respBytes, java.nio.charset.StandardCharsets.UTF_16BE);
+                    return xml.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                }
+                if (b0 == (byte) 0xFF && b1 == (byte) 0xFE) { // UTF-16 LE
+                    String xml = new String(respBytes, java.nio.charset.StandardCharsets.UTF_16LE);
+                    return xml.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                }
+            }
+
+            // 4. Assume bytes are already UTF-8 – upload as-is
+            return respBytes;
         } catch (Exception ex) {
             log.debug("getGraphmlContent error: {}", ex.getMessage());
             return null;
