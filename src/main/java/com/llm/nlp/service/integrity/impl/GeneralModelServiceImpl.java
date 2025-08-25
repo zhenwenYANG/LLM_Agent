@@ -58,7 +58,9 @@ public class GeneralModelServiceImpl implements GeneralModelService {
             throw new RuntimeException("默认模型或提供商未配置");
         }
 
-        // 2. 获取服务商信息
+        // 2. 特殊处理chat类型：若taskType为chat且targetLang为空，可继续
+
+        // 3. 获取服务商信息
         Provider provider = providerService.getProviderById(providerId);
         if (provider == null) {
             throw new RuntimeException("未找到id=" + providerId + " 的服务商");
@@ -101,6 +103,8 @@ public class GeneralModelServiceImpl implements GeneralModelService {
         } else if ("translate".equalsIgnoreCase(taskType)) {
             String lang = StringUtils.hasText(targetLang) ? targetLang : "zh";
             sysMsg.put("content", "You are a helpful assistant good at translating texts. Translate everything the user sends into " + lang + " while keeping EXACTLY the same format as the input: preserve all line breaks, spacing, and bullet points ·/-/* in their original positions. Only return the translated text.");
+        } else if ("chat".equalsIgnoreCase(taskType)) {
+            sysMsg.put("content", "You are a helpful assistant");
         } else {
             throw new IllegalArgumentException("不支持的type: " + taskType);
         }

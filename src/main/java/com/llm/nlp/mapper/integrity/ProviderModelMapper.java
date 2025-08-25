@@ -18,6 +18,13 @@ public interface ProviderModelMapper {
 
     List<ProviderModel> selectAll();
 
+    /**
+     * 根据主键查询模型信息
+     * @param id 主键ID
+     * @return ProviderModel
+     */
+    ProviderModel selectById(Long id);
+
     // 保留旧方法，供其他功能使用
     List<com.llm.nlp.dto.integrity.ModelDto> queryModelList();
 

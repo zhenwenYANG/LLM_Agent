@@ -82,6 +82,14 @@
         from cs_provider_model
     </select>
 
+    <!-- 根据ID查询模型 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from cs_provider_model
+        where id = #{id}
+    </select>
+
     <select id="queryModelList" resultType="com.llm.nlp.dto.integrity.ModelDto">
         select cpm.id, cp.name provider, cpm.model_id modelId
         from cs_provider_model cpm
