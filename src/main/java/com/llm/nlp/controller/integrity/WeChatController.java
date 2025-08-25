@@ -46,7 +46,7 @@ public class WeChatController {
     /**
      * 接收并处理用户消息（仅处理文本）。
      */
-    @PostMapping(consumes = {MediaType.APPLICATION_XML_VALUE, "text/xml"}, produces = MediaType.APPLICATION_XML_VALUE)
+    @PostMapping(consumes = {MediaType.APPLICATION_XML_VALUE, "text/xml", MediaType.ALL_VALUE}, produces = MediaType.APPLICATION_XML_VALUE)
     public ResponseEntity<String> receiveMessage(@PathVariable Long agentId, @RequestBody String xmlBody) {
         String toUser;
         String fromUser;
@@ -68,15 +68,17 @@ public class WeChatController {
             return ResponseEntity.ok(""); // 解析失败返回空串，微信不重试
         }
 
+        // 1. 仅对文本消息调用智能体；
+        // 2. 对菜单点击等 Event 消息，直接返回空串，避免阻塞导致菜单不展示。
+        if (!"text".equalsIgnoreCase(msgType)) {
+            return ResponseEntity.ok("");
+        }
+
         String replyText;
-        if ("text".equalsIgnoreCase(msgType) && StringUtils.hasText(content)) {
-            try {
-                replyText = agentChatService.chat(agentId, content);
-            } catch (Exception e) {
-                replyText = "系统繁忙，请稍后再试";
-            }
-        } else {
-            replyText = "暂时只支持文本消息哦~";
+        try {
+            replyText = agentChatService.chat(agentId, content);
+        } catch (Exception e) {
+            replyText = "系统繁忙，请稍后再试";
         }
 
         long now = System.currentTimeMillis() / 1000;
