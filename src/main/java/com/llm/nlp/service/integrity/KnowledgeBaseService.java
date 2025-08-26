@@ -33,4 +33,9 @@ public interface KnowledgeBaseService {
      * @return 列表
      */
     List<KnowledgeBaseDto> getKnowledgeBases(String name, Long userId);
+
+    /**
+     * 批量更新排序
+     */
+    void updateSortBatch(java.util.List<KnowledgeBaseDto> list);
 } 

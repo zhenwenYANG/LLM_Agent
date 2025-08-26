@@ -26,6 +26,8 @@ public class KnowledgeBaseDto {
     /** 分块重叠大小 */
     private Integer overlap;
     private String description;
+    /** 排序值 */
+    private Integer sort;
     private Long userId;
     /** 关联用户是否为管理员（0-管理员、1-普通用户） */
     private Integer isAdmin;

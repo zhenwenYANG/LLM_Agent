@@ -265,4 +265,17 @@ public class KnowledgeBaseController {
         }
     }
 
+    /**
+     * 批量更新知识库排序
+     */
+    @PutMapping("/sort/batch")
+    public ApiResult<Boolean> updateKnowledgeBaseSort(@RequestBody java.util.List<com.llm.nlp.dto.integrity.KnowledgeBaseDto> list) {
+        try {
+            knowledgeBaseService.updateSortBatch(list);
+            return ApiResult.success(true, "更新成功");
+        } catch (Exception e) {
+            return ApiResult.error("更新失败：" + e.getMessage());
+        }
+    }
+
 }

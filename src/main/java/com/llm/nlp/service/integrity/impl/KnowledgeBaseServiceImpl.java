@@ -66,4 +66,13 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
     public List<KnowledgeBaseDto> getKnowledgeBases(String name, Long userId) {
         return knowledgeBaseMapper.selectAll(name, userId);
     }
+
+    @Override
+    @Transactional
+    public void updateSortBatch(java.util.List<KnowledgeBaseDto> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        knowledgeBaseMapper.updateSortBatch(list);
+    }
 } 

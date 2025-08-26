@@ -17,6 +17,11 @@ public interface CsKnowledgeBaseMapper {
      */
     List<KnowledgeBaseDto> selectAll(@Param("name") String name, @Param("userId") Long userId);
 
+    /**
+     * 批量更新排序
+     */
+    int updateSortBatch(@Param("list") java.util.List<com.llm.nlp.dto.integrity.KnowledgeBaseDto> list);
+
     int insert(CsKnowledgeBase knowledgeBase);
 
     int update(CsKnowledgeBase knowledgeBase);
