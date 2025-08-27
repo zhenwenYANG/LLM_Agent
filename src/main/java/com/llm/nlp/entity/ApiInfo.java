@@ -13,6 +13,12 @@ public class ApiInfo {
     private String user; // 所属用户
     private String header; // 请求头字段(JSON格式)
     private String description; // API描述
+
+    /** 是否可并行执行：0-串行 1-并行 */
+    private Integer isParallel;
+
+    /** 结果字段提取规则(JSON) */
+    private String resultExtract;
     
     // @Transient - 该字段不持久化到数据库，仅用于传输
     private transient Long categoryId; // 所属目录ID（可选）

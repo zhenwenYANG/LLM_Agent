@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.ApiDependencyMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.ApiDependency">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="api_id" property="apiId" jdbcType="BIGINT"/>
+        <result column="depends_on" property="dependsOn" jdbcType="BIGINT"/>
+        <result column="required" property="required" jdbcType="TINYINT"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, api_id, depends_on, required
+    </sql>
+
+    <!-- 批量插入 -->
+    <insert id="insertBatch">
+        INSERT INTO nlp_api_dependency (api_id, depends_on, required)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.apiId}, #{item.dependsOn}, #{item.required})
+        </foreach>
+    </insert>
+
+    <delete id="deleteByApiId" parameterType="java.lang.Long">
+        DELETE FROM nlp_api_dependency WHERE api_id = #{apiId}
+    </delete>
+
+    <select id="selectByApiId" parameterType="java.lang.Long" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM nlp_api_dependency
+        WHERE api_id = #{apiId}
+    </select>
+</mapper>

@@ -46,12 +46,18 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
 
             // 2. 调用异步上传接口，立即返回 job_id
             org.springframework.util.LinkedMultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
-            body.add("file", new org.springframework.core.io.ByteArrayResource(file.getBytes()) {
+            org.springframework.core.io.InputStreamResource resource = new org.springframework.core.io.InputStreamResource(file.getInputStream()) {
                 @Override
                 public String getFilename() {
                     return file.getOriginalFilename();
                 }
-            });
+
+                @Override
+                public long contentLength() {
+                    return file.getSize();
+                }
+            };
+            body.add("file", resource);
             org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
             headers.setContentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA);
             org.springframework.http.HttpEntity<org.springframework.util.MultiValueMap<String, Object>> requestEntity = new org.springframework.http.HttpEntity<>(body, headers);

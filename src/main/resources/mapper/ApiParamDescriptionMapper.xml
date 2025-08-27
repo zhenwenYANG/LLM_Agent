@@ -8,17 +8,18 @@
         <result column="field_name" property="fieldName" jdbcType="VARCHAR"/>
         <result column="field_path" property="fieldPath" jdbcType="VARCHAR"/>
         <result column="field_description" property="fieldDescription" jdbcType="LONGVARCHAR"/>
+        <result column="source_type" property="sourceType" jdbcType="VARCHAR"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, api_id, field_name, field_path, field_description, create_time, update_time
+        id, api_id, field_name, field_path, field_description, source_type, create_time, update_time
     </sql>
 
     <insert id="insert" parameterType="com.llm.nlp.entity.ApiParamDescription" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO nlp_api_param_description (api_id, field_name, field_path, field_description, create_time, update_time)
-        VALUES (#{apiId}, #{fieldName}, #{fieldPath}, #{fieldDescription}, NOW(), NOW())
+        INSERT INTO nlp_api_param_description (api_id, field_name, field_path, field_description, source_type, create_time, update_time)
+        VALUES (#{apiId}, #{fieldName}, #{fieldPath}, #{fieldDescription}, #{sourceType}, NOW(), NOW())
     </insert>
 
     <update id="updateById" parameterType="com.llm.nlp.entity.ApiParamDescription">
@@ -26,6 +27,7 @@
         SET field_name = #{fieldName},
             field_path = #{fieldPath},
             field_description = #{fieldDescription},
+            source_type = #{sourceType},
             update_time = NOW()
         WHERE id = #{id}
     </update>

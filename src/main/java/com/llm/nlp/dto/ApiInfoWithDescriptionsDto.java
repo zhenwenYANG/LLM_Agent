@@ -14,6 +14,8 @@ public class ApiInfoWithDescriptionsDto {
     private String user; // 所属用户
     private String header; // 请求头字段(JSON格式)
     private String description; // API描述
+    private Integer isParallel; // 是否并行 0/1
+    private String resultExtract; // 结果提取规则(JSON)
     private Long categoryId; // 所属目录ID（可选）
     
     // 字段描述列表（返回参数描述）
@@ -21,11 +23,21 @@ public class ApiInfoWithDescriptionsDto {
     
     // 参数描述列表（入参描述）
     private List<FieldDescriptionDto> paramDescriptions;
+
+    // 依赖列表
+    private List<DependencyDto> dependencies;
     
     @Data
     public static class FieldDescriptionDto {
         private String fieldName; // 字段名称
         private String fieldPath; // 字段路径(如: data.userInfo.userName)
         private String fieldDescription; // 用户添加的字段描述
+        private String sourceType; // 参数来源类型 user/pool/default
+    }
+
+    @Data
+    public static class DependencyDto {
+        private Long dependsOn; // 依赖的 API ID
+        private Integer required; // 1 必需 0 可选
     }
 } 
