@@ -8,6 +8,7 @@ import com.llm.nlp.mapper.integrity.ProviderModelMapper;
 import com.llm.nlp.service.integrity.AgentChatService;
 import com.llm.nlp.service.integrity.GeneralModelService;
 import com.llm.nlp.service.integrity.ProviderService;
+import com.llm.nlp.util.AESUtil;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -28,13 +29,14 @@ public class AgentChatServiceImpl implements AgentChatService {
     private GeneralModelService generalModelService;
 
     @Override
-    public String chat(Long agentId, String message) {
+    public String chat(String agentId, String message) {
         if (agentId == null || !StringUtils.hasText(message)) {
             throw new IllegalArgumentException("agentId 和 message 不能为空");
         }
 
+        String decrypt = AESUtil.decrypt(agentId);
         // 1. 查询智能体绑定的模型配置
-        CsAgentModelConfig config = agentModelConfigMapper.selectByAgentId(agentId);
+        CsAgentModelConfig config = agentModelConfigMapper.selectByAgentId(Long.parseLong(decrypt));
         if (config == null || config.getModelId() == null) {
             throw new RuntimeException("未为该智能体配置模型");
         }

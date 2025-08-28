@@ -7,5 +7,5 @@ public interface AgentChatService {
      * @param message 用户消息
      * @return 模型回复
      */
-    String chat(Long agentId, String message);
+    String chat(String agentId, String message);
 }

@@ -28,9 +28,9 @@ public class AgentChatController {
         if (aidObj == null || msgObj == null) {
             return ApiResult.error("agentId 和 msg 不能为空");
         }
-        Long agentId;
+        String agentId;
         try {
-            agentId = Long.valueOf(String.valueOf(aidObj));
+            agentId = String.valueOf(aidObj);
         } catch (NumberFormatException e) {
             return ApiResult.error("agentId 非法");
         }
@@ -49,7 +49,7 @@ public class AgentChatController {
      * Content-Type: text/xml 或 application/xml
      */
     @PostMapping(value = "/chat/{agentId}", consumes = {"application/xml", "text/xml"}, produces = "application/xml; charset=UTF-8")
-    public String chatXml(@PathVariable Long agentId, @RequestBody String xmlBody) {
+    public String chatXml(@PathVariable String agentId, @RequestBody String xmlBody) {
         if (agentId == null) {
             return ""; // 返回空串表示不处理
         }

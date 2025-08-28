@@ -32,7 +32,7 @@ public class WeChatController {
      */
     @GetMapping
     public ResponseEntity<String> verify(
-            @PathVariable Long agentId,
+            @PathVariable String agentId,
             @RequestParam("signature") String signature,
             @RequestParam("timestamp") String timestamp,
             @RequestParam("nonce") String nonce,
@@ -47,7 +47,7 @@ public class WeChatController {
      * 接收并处理用户消息（仅处理文本）。
      */
     @PostMapping(consumes = {MediaType.APPLICATION_XML_VALUE, "text/xml", MediaType.ALL_VALUE}, produces = MediaType.APPLICATION_XML_VALUE)
-    public ResponseEntity<String> receiveMessage(@PathVariable Long agentId, @RequestBody String xmlBody) {
+    public ResponseEntity<String> receiveMessage(@PathVariable String agentId, @RequestBody String xmlBody) {
         String toUser;
         String fromUser;
         String msgType;
