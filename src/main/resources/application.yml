@@ -59,7 +59,8 @@ casdoor:
   organization-name: integrity
   application-name: llmdesk
   redirect-url: llmdesk://callback
-
+  redirect-url-h5: https://llm.jszfti.com/web/chat-h5/
+  redirect-url-h5-dev: http://localhost:5173/
 
 minio:
   endpoint: https://minio1.jszfti.com

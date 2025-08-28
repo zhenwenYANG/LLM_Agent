@@ -9,9 +9,8 @@ import com.llm.nlp.entity.integrity.Group;
 import com.llm.nlp.entity.integrity.User;
 import com.llm.nlp.service.integrity.GroupService;
 import com.llm.nlp.service.integrity.UserService;
-import com.llm.nlp.util.AESUtil;
-import com.llm.nlp.util.JwtUtil;
 import com.llm.nlp.service.integrity.UserTokenService;
+import com.llm.nlp.util.JwtUtil;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import org.casbin.casdoor.entity.CasdoorUser;
@@ -51,6 +50,12 @@ public class UserController {
     @Value("${casdoor.redirect-url}")
     private String casdoorRedirectUrl;
 
+    @Value("${casdoor.redirect-url-h5}")
+    private String casdoorRedirectUrlH5;
+
+    @Value("${casdoor.redirect-url-h5-dev}")
+    private String casdoorRedirectUrlH5Dev;
+
     /**
      * 用户登录
      */
@@ -60,11 +65,22 @@ public class UserController {
             UserWithGroupDto user = userService.login(loginDto);
             // 查询是否已有有效 token
             com.llm.nlp.entity.integrity.UserToken existing = userTokenService.getValidToken(user.getId());
-            String token;
+            String token = null;
+
+            boolean needNewToken = true;
             if (existing != null) {
-                token = existing.getToken();
-            } else {
-                // 生成新的 token
+                // 再次校验 JWT 本身是否过期，防止数据库时间与 JWT 的 exp 不一致
+                if (jwtUtil.validateToken(existing.getToken())) {
+                    token = existing.getToken();
+                    needNewToken = false; // 继续复用
+                } else {
+                    // JWT 已经过期，删除旧记录
+                    userTokenService.deleteToken(existing.getToken());
+                }
+            }
+
+            if (needNewToken) {
+                // 生成新的 token，并扩展一个月（由 jwt.expire 配置决定）
                 token = jwtUtil.generateToken(user.getUsername(), user.getId());
                 java.time.LocalDateTime expireTime = java.time.LocalDateTime.now()
                         .plus(java.time.Duration.ofMillis(jwtUtil.getExpirationTime()));
@@ -238,9 +254,18 @@ public class UserController {
      * Casdoor 登录入口
      */
     @GetMapping("/casdoor/login")
-    public void casdoorLogin(HttpServletResponse response) throws IOException {
+    public void casdoorLogin(@RequestParam(required = false) String platform, @RequestParam(required = false) String env,HttpServletResponse response) throws IOException {
         try {
-            String redirectUrl = casdoorAuthService.getSigninUrl(casdoorRedirectUrl);
+            String redirectUrl;
+            if ("h5".equals(platform)) {
+                if("dev".equals(env)){
+                    redirectUrl = casdoorAuthService.getSigninUrl(casdoorRedirectUrlH5Dev);
+                }else {
+                    redirectUrl = casdoorAuthService.getSigninUrl(casdoorRedirectUrlH5);
+                }
+            } else {
+                redirectUrl = casdoorAuthService.getSigninUrl(casdoorRedirectUrl);
+            }
             response.sendRedirect(redirectUrl);
         } catch (Exception e) {
             logger.error("Casdoor 登录重定向失败", e);
@@ -270,7 +295,7 @@ public class UserController {
                 // 使用Casdoor用户ID作为密码
                 newUser.setPassword("Aa1234567890");
                 newUser.setDisplayName(casdoorUser.getDisplayName());
-                
+
                 // 查找默认分组并绑定
                 Group defaultGroup = groupService.getGroupByName("默认分组");
                 if (defaultGroup == null) {
@@ -284,7 +309,7 @@ public class UserController {
                 } else {
                     newUser.setGroupId(defaultGroup.getId());
                 }
-                
+
                 Long userId = userService.createUser(newUser);
                 localUser = userService.getUserById(userId);
             } else if (casdoorUser.getDisplayName() != null && !casdoorUser.getDisplayName().equals(localUser.getDisplayName())) {
@@ -298,14 +323,21 @@ public class UserController {
             // 生成本地系统的JWT token
             // 查询是否已有有效 token
             com.llm.nlp.entity.integrity.UserToken existing = userTokenService.getValidToken(localUser.getId());
-            String token;
+            String token = null;
+            boolean needNewToken = true;
             if (existing != null) {
-                token = existing.getToken();
-            } else {
+                if (jwtUtil.validateToken(existing.getToken())) {
+                    token = existing.getToken();
+                    needNewToken = false;
+                } else {
+                    userTokenService.deleteToken(existing.getToken());
+                }
+            }
+
+            if (needNewToken) {
                 token = jwtUtil.generateToken(localUser.getUsername(), localUser.getId());
                 java.time.LocalDateTime expireTime = java.time.LocalDateTime.now()
                         .plus(java.time.Duration.ofMillis(jwtUtil.getExpirationTime()));
-                // 移除历史 token 后保存
                 userTokenService.deleteTokensByUserId(localUser.getId());
                 userTokenService.saveToken(localUser.getId(), token, expireTime);
             }
