@@ -26,6 +26,9 @@ public class ApiInfoDetailDto {
     // 参数描述列表（入参描述）
     private List<FieldDescriptionDetailDto> paramDescriptions;
     
+    // 依赖列表
+    private List<DependencyDetailDto> dependencies;
+    
     @Data
     public static class FieldDescriptionDetailDto {
         private Long id;
@@ -34,5 +37,12 @@ public class ApiInfoDetailDto {
         private String fieldDescription;
         private LocalDateTime createTime;
         private LocalDateTime updateTime;
+    }
+
+    @Data
+    public static class DependencyDetailDto {
+        private Long dependsOn;
+        private Integer required;
+        private String apiName; // 依赖API名称
     }
 } 

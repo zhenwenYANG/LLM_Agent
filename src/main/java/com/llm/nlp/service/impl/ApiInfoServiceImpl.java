@@ -6,6 +6,7 @@ import com.llm.nlp.entity.ApiCategoryRelation;
 import com.llm.nlp.entity.ApiFieldDescription;
 import com.llm.nlp.entity.ApiInfo;
 import com.llm.nlp.entity.ApiParamDescription;
+import com.llm.nlp.entity.ApiDependency;
 import com.llm.nlp.mapper.ApiCategoryRelationMapper;
 import com.llm.nlp.mapper.ApiDependencyMapper;
 import com.llm.nlp.mapper.ApiInfoMapper;
@@ -205,6 +206,22 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         }
         detailDto.setParamDescriptions(paramDetailDtos);
 
+        // 5.6 转换依赖信息
+        List<ApiInfoDetailDto.DependencyDetailDto> depDtos = new ArrayList<>();
+        List<ApiDependency> depList = apiDependencyMapper.selectByApiId(apiId);
+        for (ApiDependency dep : depList) {
+            ApiInfoDetailDto.DependencyDetailDto dd = new ApiInfoDetailDto.DependencyDetailDto();
+            dd.setDependsOn(dep.getDependsOn());
+            dd.setRequired(dep.getRequired());
+            // 查询依赖API名称
+            ApiInfo depInfo = apiInfoMapper.selectById(dep.getDependsOn());
+            if (depInfo != null) {
+                dd.setApiName(depInfo.getApiName());
+            }
+            depDtos.add(dd);
+        }
+        detailDto.setDependencies(depDtos);
+
         return detailDto;
     }
 
@@ -357,6 +374,22 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         }
         detailDto.setParamDescriptions(paramDetailDtos);
 
+        // 8.6 依赖信息
+        List<ApiInfoDetailDto.DependencyDetailDto> depDtos = new ArrayList<>();
+        List<ApiDependency> depList = apiDependencyMapper.selectByApiId(id);
+        for (ApiDependency dep : depList) {
+            ApiInfoDetailDto.DependencyDetailDto dd = new ApiInfoDetailDto.DependencyDetailDto();
+            dd.setDependsOn(dep.getDependsOn());
+            dd.setRequired(dep.getRequired());
+            // 查询依赖API名称
+            ApiInfo depInfo = apiInfoMapper.selectById(dep.getDependsOn());
+            if (depInfo != null) {
+                dd.setApiName(depInfo.getApiName());
+            }
+            depDtos.add(dd);
+        }
+        detailDto.setDependencies(depDtos);
+
         return detailDto;
     }
 
@@ -432,6 +465,22 @@ public class ApiInfoServiceImpl implements ApiInfoService {
             }
         }
         detailDto.setParamDescriptions(paramDetailDtos);
+
+        // 5. 依赖信息
+        List<ApiInfoDetailDto.DependencyDetailDto> depDtos = new ArrayList<>();
+        List<ApiDependency> depList = apiDependencyMapper.selectByApiId(id);
+        for (ApiDependency dep : depList) {
+            ApiInfoDetailDto.DependencyDetailDto dd = new ApiInfoDetailDto.DependencyDetailDto();
+            dd.setDependsOn(dep.getDependsOn());
+            dd.setRequired(dep.getRequired());
+            // 查询依赖API名称
+            ApiInfo depInfo = apiInfoMapper.selectById(dep.getDependsOn());
+            if (depInfo != null) {
+                dd.setApiName(depInfo.getApiName());
+            }
+            depDtos.add(dd);
+        }
+        detailDto.setDependencies(depDtos);
 
         return detailDto;
     }

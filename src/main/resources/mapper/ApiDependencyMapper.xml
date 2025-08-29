@@ -18,7 +18,7 @@
         INSERT INTO nlp_api_dependency (api_id, depends_on, required)
         VALUES
         <foreach collection="list" item="item" separator=",">
-            (#{item.apiId}, #{item.dependsOn}, #{item.required})
+            (#{item.apiId}, #{item.dependsOn}, 1)
         </foreach>
     </insert>
 
