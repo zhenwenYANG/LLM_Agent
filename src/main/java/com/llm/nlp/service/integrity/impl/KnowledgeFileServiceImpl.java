@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class KnowledgeFileServiceImpl implements KnowledgeFileService {
@@ -170,6 +172,8 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
                 } else {
                     md = content;
                 }
+                // 重写 markdown 内相对图片地址为外网完整地址
+                md = rewriteMarkdownImageUrls(md);
                 data = md.getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 contentType = "text/markdown";
                 ext = ".md";
@@ -312,5 +316,56 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         KnowledgeFileDto dto = new KnowledgeFileDto();
         org.springframework.beans.BeanUtils.copyProperties(record, dto);
         return dto;
+    }
+
+    /**
+     * 将 markdown 中相对图片路径（如 images/xxx.jpg 或 ./images/xxx.png）重写为完整外网地址。
+     * 规则：相对路径前缀为 images/（或 ./images/、../images/），重写为 baseUrl + "/images/" + 文件名部分。
+     */
+    private String rewriteMarkdownImageUrls(String markdown) {
+        if (markdown == null || markdown.isBlank()) {
+            return markdown;
+        }
+        String baseUrl = minerUProperties.getBaseUrl();
+        if (baseUrl == null || baseUrl.isBlank()) {
+            return markdown;
+        }
+        if (baseUrl.endsWith("/")) {
+            baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+        }
+        final String imageHostPrefix = baseUrl + "/images/";
+
+        Pattern pattern = Pattern.compile("!\\[[^\\]]*\\]\\(([^)\\s]+)\\)");
+        Matcher matcher = pattern.matcher(markdown);
+        StringBuffer sb = new StringBuffer();
+        while (matcher.find()) {
+            String originalUrl = matcher.group(1);
+            String lower = originalUrl.toLowerCase();
+            // 跳过已是绝对或 data URI 的链接
+            if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("data:")) {
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group()));
+                continue;
+            }
+
+            String normalized = originalUrl;
+            // 规范化前缀 ./ 或 ../
+            while (normalized.startsWith("./")) {
+                normalized = normalized.substring(2);
+            }
+            while (normalized.startsWith("../")) {
+                normalized = normalized.substring(3);
+            }
+
+            if (normalized.startsWith("images/")) {
+                String suffix = normalized.substring("images/".length());
+                String replaced = matcher.group().replace(originalUrl, imageHostPrefix + suffix);
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(replaced));
+            } else {
+                // 非 images/ 前缀的相对路径保持不变
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group()));
+            }
+        }
+        matcher.appendTail(sb);
+        return sb.toString();
     }
 } 

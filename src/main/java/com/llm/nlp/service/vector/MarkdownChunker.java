@@ -52,9 +52,8 @@ public class MarkdownChunker {
             String mplain = textRenderer.render(mdoc)
                     .replace("\r", "\n")
                     .replaceAll("\n{3,}", "\n\n");
-            mplain = mplain.replaceAll("!\\[[^\\]]*\\]\\([^\\)]*\\)", " ");
-            mplain = mplain.replaceAll("https?://\\S+\\.(?:png|jpg|jpeg|gif|svg)", " ");
-            mplain = mplain.replaceAll("images/\\S+\\.(?:png|jpg|jpeg|gif|svg)", " ");
+            // 保留图片地址：将 ![alt](url "title") 替换为 url
+            mplain = mplain.replaceAll("!\\[[^\\]]*\\]\\(([^)\\s]+)[^)]*\\)", "$1");
             mplain = mplain.replaceAll("[\\u0000-\\u0009\\u000B-\\u001F]", " ");
             mplain = mplain.replaceAll("\u00A0", " ");
             mplain = mplain.replaceAll("\t", " ");
@@ -94,9 +93,8 @@ public class MarkdownChunker {
                     .replace("\r", "\n")
                     .replaceAll("\n{3,}", "\n\n");
 
-            plain = plain.replaceAll("!\\[[^\\]]*\\]\\([^\\)]*\\)", " ");
-            plain = plain.replaceAll("https?://\\S+\\.(?:png|jpg|jpeg|gif|svg)", " ");
-            plain = plain.replaceAll("images/\\S+\\.(?:png|jpg|jpeg|gif|svg)", " ");
+            // 保留图片地址：将 ![alt](url "title") 替换为 url
+            plain = plain.replaceAll("!\\[[^\\]]*\\]\\(([^)\\s]+)[^)]*\\)", "$1");
             plain = plain.replaceAll("[\\u0000-\\u0009\\u000B-\\u001F]", " ");
             plain = plain.replaceAll("\u00A0", " ");
             plain = plain.replaceAll("\t", " ");
@@ -123,7 +121,8 @@ public class MarkdownChunker {
                 p = p.trim();
                 if (p.isEmpty()) continue;
 
-                String[] sents = p.split("(?<=[。！？；;!?.])");
+                // 仅当句点后跟随空白或行尾时才按英文句点分句，避免 URL 内部分割
+                String[] sents = p.split("(?<=[。！？；;!?]|\\.(?=\\s|$))");
                 for (String s : sents) {
                     String sv = s == null ? "" : s.trim();
                     if (sv.isEmpty()) continue;
