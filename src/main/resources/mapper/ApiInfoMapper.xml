@@ -12,18 +12,19 @@
         <result column="header" property="header" jdbcType="LONGVARCHAR"/>
         <result column="description" property="description" jdbcType="VARCHAR"/>
         <result column="is_parallel" property="isParallel" jdbcType="TINYINT"/>
+        <result column="is_display" property="isDisplay" jdbcType="TINYINT"/>
         <result column="result_extract" property="resultExtract" jdbcType="LONGVARCHAR"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, api_name, request_url, request_method, request_body, user, header, description, is_parallel, result_extract, create_time, update_time
+        id, api_name, request_url, request_method, request_body, user, header, description, is_parallel, is_display, result_extract, create_time, update_time
     </sql>
 
     <insert id="insert" parameterType="com.llm.nlp.entity.ApiInfo" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO nlp_api_info (api_name, request_url, request_method, request_body, user, header, description, is_parallel, result_extract, create_time, update_time)
-        VALUES (#{apiName}, #{requestUrl}, #{requestMethod}, #{requestBody}, #{user}, #{header}, #{description}, #{isParallel}, #{resultExtract}, NOW(), NOW())
+        INSERT INTO nlp_api_info (api_name, request_url, request_method, request_body, user, header, description, is_parallel, is_display, result_extract, create_time, update_time)
+        VALUES (#{apiName}, #{requestUrl}, #{requestMethod}, #{requestBody}, #{user}, #{header}, #{description}, #{isParallel}, #{isDisplay}, #{resultExtract}, NOW(), NOW())
     </insert>
 
     <update id="updateById" parameterType="com.llm.nlp.entity.ApiInfo">
@@ -52,6 +53,9 @@
             </if>
             <if test="isParallel != null">
                 is_parallel = #{isParallel},
+            </if>
+            <if test="isDisplay != null">
+                is_display = #{isDisplay},
             </if>
             <if test="resultExtract != null">
                 result_extract = #{resultExtract},

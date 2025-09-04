@@ -17,6 +17,9 @@ public class ApiInfo {
     /** 是否可并行执行：0-串行 1-并行 */
     private Integer isParallel;
 
+    /** 是否展示：0-不展示 1-展示 */
+    private Integer isDisplay;
+
     /** 结果字段提取规则(JSON) */
     private String resultExtract;
     

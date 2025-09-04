@@ -80,6 +80,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         apiInfo.setCategoryId(dto.getCategoryId());
         apiInfo.setDescription(dto.getDescription());
         apiInfo.setIsParallel(dto.getIsParallel());
+        apiInfo.setIsDisplay(dto.getIsDisplay());
         apiInfo.setResultExtract(dto.getResultExtract());
 
         int result = apiInfoMapper.insert(apiInfo);
@@ -174,6 +175,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setRequestBody(createdApiInfo.getRequestBody());
         detailDto.setUser(createdApiInfo.getUser());
         detailDto.setHeader(createdApiInfo.getHeader());
+        detailDto.setIsDisplay(createdApiInfo.getIsDisplay());
         detailDto.setCategoryId(categoryId);
         detailDto.setCreateTime(createdApiInfo.getCreateTime());
         detailDto.setUpdateTime(createdApiInfo.getUpdateTime());
@@ -259,6 +261,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         apiInfo.setHeader(dto.getHeader());
         apiInfo.setCategoryId(dto.getCategoryId());
         apiInfo.setDescription(dto.getDescription());
+        apiInfo.setIsDisplay(dto.getIsDisplay());
 
         int updateResult = apiInfoMapper.updateById(apiInfo);
         if (updateResult <= 0) {
@@ -342,6 +345,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setRequestBody(updatedApiInfo.getRequestBody());
         detailDto.setUser(updatedApiInfo.getUser());
         detailDto.setHeader(updatedApiInfo.getHeader());
+        detailDto.setIsDisplay(updatedApiInfo.getIsDisplay());
         detailDto.setCategoryId(categoryId);
         detailDto.setCreateTime(updatedApiInfo.getCreateTime());
         detailDto.setUpdateTime(updatedApiInfo.getUpdateTime());
@@ -429,6 +433,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
         detailDto.setRequestBody(apiInfo.getRequestBody());
         detailDto.setUser(apiInfo.getUser());
         detailDto.setHeader(apiInfo.getHeader());
+        detailDto.setIsDisplay(apiInfo.getIsDisplay());
         detailDto.setCategoryId(categoryId);
         detailDto.setCreateTime(apiInfo.getCreateTime());
         detailDto.setUpdateTime(apiInfo.getUpdateTime());

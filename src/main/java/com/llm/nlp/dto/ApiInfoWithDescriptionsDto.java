@@ -15,6 +15,7 @@ public class ApiInfoWithDescriptionsDto {
     private String header; // 请求头字段(JSON格式)
     private String description; // API描述
     private Integer isParallel; // 是否并行 0/1
+    private Integer isDisplay; // 是否展示 0/1
     private String resultExtract; // 结果提取规则(JSON)
     private Long categoryId; // 所属目录ID（可选）
     
