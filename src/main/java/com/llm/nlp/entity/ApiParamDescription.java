@@ -12,6 +12,8 @@ public class ApiParamDescription {
     private String fieldDescription; // 用户添加的字段描述
     /** 字段来源类型: user/pool/default */
     private String sourceType;
+    /** 当来源类型为 default 时的可选枚举值(JSON字符串，如: [{"key":"","value":""}]) */
+    private String optionValues;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 } 

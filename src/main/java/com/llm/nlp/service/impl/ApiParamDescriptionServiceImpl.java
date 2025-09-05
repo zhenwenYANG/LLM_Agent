@@ -18,6 +18,12 @@ public class ApiParamDescriptionServiceImpl implements ApiParamDescriptionServic
     
     @Override
     public Long createParamDescription(ApiParamDescription paramDescription) {
+        // 校验：当来源类型为 default 时，必须提供 optionValues
+        if ("default".equalsIgnoreCase(paramDescription.getSourceType())) {
+            if (paramDescription.getOptionValues() == null || paramDescription.getOptionValues().trim().isEmpty()) {
+                throw new IllegalArgumentException("当 sourceType=default 时，必须提供 optionValues(JSON)");
+            }
+        }
         int result = apiParamDescriptionMapper.insert(paramDescription);
         return result > 0 ? paramDescription.getId() : null;
     }
@@ -30,6 +36,11 @@ public class ApiParamDescriptionServiceImpl implements ApiParamDescriptionServic
         }
         
         for (ApiParamDescription paramDescription : paramDescriptions) {
+            if ("default".equalsIgnoreCase(paramDescription.getSourceType())) {
+                if (paramDescription.getOptionValues() == null || paramDescription.getOptionValues().trim().isEmpty()) {
+                    throw new IllegalArgumentException("当 sourceType=default 时，必须提供 optionValues(JSON)");
+                }
+            }
             int result = apiParamDescriptionMapper.insert(paramDescription);
             if (result <= 0) {
                 return false;
@@ -40,6 +51,11 @@ public class ApiParamDescriptionServiceImpl implements ApiParamDescriptionServic
     
     @Override
     public boolean updateParamDescription(ApiParamDescription paramDescription) {
+        if ("default".equalsIgnoreCase(paramDescription.getSourceType())) {
+            if (paramDescription.getOptionValues() == null || paramDescription.getOptionValues().trim().isEmpty()) {
+                throw new IllegalArgumentException("当 sourceType=default 时，必须提供 optionValues(JSON)");
+            }
+        }
         return apiParamDescriptionMapper.updateById(paramDescription) > 0;
     }
     
@@ -68,7 +84,14 @@ public class ApiParamDescriptionServiceImpl implements ApiParamDescriptionServic
                 paramDescription.setFieldName(fieldDto.getFieldName());
                 paramDescription.setFieldPath(fieldDto.getFieldPath());
                 paramDescription.setFieldDescription(fieldDto.getFieldDescription());
+                paramDescription.setSourceType(fieldDto.getSourceType());
+                paramDescription.setOptionValues(fieldDto.getOptionValues());
                 
+                if ("default".equalsIgnoreCase(paramDescription.getSourceType())) {
+                    if (paramDescription.getOptionValues() == null || paramDescription.getOptionValues().trim().isEmpty()) {
+                        throw new IllegalArgumentException("当 sourceType=default 时，必须提供 optionValues(JSON)");
+                    }
+                }
                 int result = apiParamDescriptionMapper.insert(paramDescription);
                 if (result <= 0) {
                     throw new RuntimeException("创建参数描述失败");

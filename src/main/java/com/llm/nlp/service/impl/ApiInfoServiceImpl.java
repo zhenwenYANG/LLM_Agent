@@ -133,6 +133,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
                 paramDescription.setFieldPath(paramDto.getFieldPath());
                 paramDescription.setFieldDescription(paramDto.getFieldDescription());
                 paramDescription.setSourceType(paramDto.getSourceType());
+                paramDescription.setOptionValues(paramDto.getOptionValues());
                 paramDescriptions.add(paramDescription);
             }
 
@@ -202,6 +203,8 @@ public class ApiInfoServiceImpl implements ApiInfoService {
             paramDetailDto.setFieldName(paramDesc.getFieldName());
             paramDetailDto.setFieldPath(paramDesc.getFieldPath());
             paramDetailDto.setFieldDescription(paramDesc.getFieldDescription());
+            paramDetailDto.setSourceType(paramDesc.getSourceType());
+            paramDetailDto.setOptionValues(paramDesc.getOptionValues());
             paramDetailDto.setCreateTime(paramDesc.getCreateTime());
             paramDetailDto.setUpdateTime(paramDesc.getUpdateTime());
             paramDetailDtos.add(paramDetailDto);
@@ -318,6 +321,7 @@ public class ApiInfoServiceImpl implements ApiInfoService {
                 paramDescription.setFieldPath(paramDto.getFieldPath());
                 paramDescription.setFieldDescription(paramDto.getFieldDescription());
                 paramDescription.setSourceType(paramDto.getSourceType());
+                paramDescription.setOptionValues(paramDto.getOptionValues());
                 paramDescriptions.add(paramDescription);
             }
 
@@ -464,6 +468,8 @@ public class ApiInfoServiceImpl implements ApiInfoService {
                 paramDetailDto.setFieldName(paramDesc.getFieldName());
                 paramDetailDto.setFieldPath(paramDesc.getFieldPath());
                 paramDetailDto.setFieldDescription(paramDesc.getFieldDescription());
+                paramDetailDto.setSourceType(paramDesc.getSourceType());
+                paramDetailDto.setOptionValues(paramDesc.getOptionValues());
                 paramDetailDto.setCreateTime(paramDesc.getCreateTime());
                 paramDetailDto.setUpdateTime(paramDesc.getUpdateTime());
                 paramDetailDtos.add(paramDetailDto);

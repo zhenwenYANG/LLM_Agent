@@ -36,6 +36,8 @@ public class ApiInfoDetailDto {
         private String fieldName;
         private String fieldPath;
         private String fieldDescription;
+        private String sourceType;
+        private String optionValues;
         private LocalDateTime createTime;
         private LocalDateTime updateTime;
     }
