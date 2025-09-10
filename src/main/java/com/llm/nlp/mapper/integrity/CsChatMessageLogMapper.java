@@ -81,6 +81,12 @@ public interface CsChatMessageLogMapper {
 										@Param("offset") int offset,
 										@Param("limit") int limit);
 
+	// 不分页查询：根据用户、主题、时间范围
+	List<CsChatMessageLog> selectListByUserAndFilter(@Param("chatTopic") String chatTopic,
+														 @Param("start") LocalDateTime start,
+														 @Param("end") LocalDateTime end,
+														 @Param("userId") String userId);
+
 	// 统计会话日志数量（与分页查询条件一致）
 	int countByFilter(@Param("chatTopic") String chatTopic,
 					 @Param("chatId") String chatId,

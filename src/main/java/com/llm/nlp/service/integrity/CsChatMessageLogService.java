@@ -39,6 +39,9 @@ public interface CsChatMessageLogService {
     // 分页查询会话日志（包含当前用户反馈）
     List<CsChatMessageLog> page(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, String userId, int page, int size);
 
+    // 不分页查询：根据用户、主题、时间范围
+    List<CsChatMessageLog> listByUserAndFilter(String chatTopic, LocalDateTime start, LocalDateTime end, String userId);
+
     // 统计满足条件的总数
     int count(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end);
 }

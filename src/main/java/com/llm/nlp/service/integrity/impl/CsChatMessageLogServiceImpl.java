@@ -96,6 +96,11 @@ public class CsChatMessageLogServiceImpl implements CsChatMessageLogService {
 	}
 
 	@Override
+	public List<CsChatMessageLog> listByUserAndFilter(String chatTopic, LocalDateTime start, LocalDateTime end, String userId) {
+		return logMapper.selectListByUserAndFilter(chatTopic, start, end, userId);
+	}
+
+	@Override
 	public int count(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end) {
 		return logMapper.countByFilter(chatTopic, chatId, start, end);
 	}

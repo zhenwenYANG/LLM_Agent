@@ -193,6 +193,33 @@
 		LIMIT #{offset}, #{limit}
 	</select>
 
+	<!-- 不分页查询：根据用户、主题、时间范围 -->
+	<select id="selectListByUserAndFilter" resultMap="BaseResultMap">
+		SELECT 
+			l.id, l.user_id, l.model_id, l.input_msg, l.output_msg, l.chat_id,
+			l.input_token, l.output_token, l.first_character_delay, l.token_rate,
+			l.msg_id, l.status, l.error_msg, l.chat_topic, l.agent_id,
+			l.reply_duration_seconds, l.create_time,
+			fb.type AS feedback_type
+		FROM cs_chat_message_log l
+		LEFT JOIN cs_chat_message_feedback fb 
+		  ON fb.msg_id = l.msg_id
+		  <if test="userId != null and userId != ''">
+		  AND fb.user_id = #{userId}
+		  </if>
+		WHERE 1=1
+		<if test="userId != null and userId != ''">
+			AND l.user_id = #{userId}
+		</if>
+		<if test="chatTopic != null and chatTopic != ''">
+			AND l.chat_topic LIKE CONCAT('%', #{chatTopic}, '%')
+		</if>
+		<if test="start != null and end != null">
+			AND l.create_time BETWEEN #{start} AND #{end}
+		</if>
+		ORDER BY l.create_time DESC
+	</select>
+
 	<!-- 统计数量：与 selectByPage 条件一致 -->
 	<select id="countByFilter" resultType="int">
 		SELECT COUNT(1)

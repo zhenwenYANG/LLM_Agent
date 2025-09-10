@@ -50,6 +50,34 @@ public class CsChatMessageLogController {
 		return ApiResult.success(logService.add(log));
 	}
 
+	// 不分页列表：根据用户token解析的 userId、时间范围、主题过滤
+	@GetMapping("/list")
+	public ApiResult<List<CsChatMessageLog>> list(
+			@RequestParam(required = false, name = "chatTopic") String chatTopic,
+			@RequestParam String startTime,
+			@RequestParam String endTime,
+			HttpServletRequest request) {
+		try {
+			LocalDateTime s = parseDateTimeStart(startTime);
+			LocalDateTime e = parseDateTimeEndInclusive(endTime);
+			String uidStr = null;
+			String authHeader = request.getHeader("Authorization");
+			if (authHeader != null && authHeader.startsWith("Bearer ")) {
+				String token = authHeader.substring(7);
+				Claims claims = jwtUtil.getClaimsFromToken(token);
+				Object uid = claims.get("userId");
+				if (uid != null) uidStr = String.valueOf(uid);
+			}
+			if (uidStr == null || uidStr.isEmpty()) {
+				return ApiResult.error("未获取到用户信息");
+			}
+			List<CsChatMessageLog> list = logService.listByUserAndFilter(chatTopic, s, e, uidStr);
+			return ApiResult.success(list);
+		} catch (IllegalArgumentException ex) {
+			return ApiResult.error(ex.getMessage());
+		}
+	}
+
     @GetMapping("/stats/conversations/period")
     public ApiResult<List<Map<String, Object>>> conversationsByPeriod(
             @RequestParam(required = false, name = "models") String models,
