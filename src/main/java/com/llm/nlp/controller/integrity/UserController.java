@@ -346,6 +346,7 @@ public class UserController {
             Map<String, Object> result = new HashMap<>();
             result.put("user", casdoorUser);
             result.put("token", token);
+            result.put("userId", localUser.getId());
 
             return ApiResult.success(result, "登录成功");
         } catch (Exception e) {
