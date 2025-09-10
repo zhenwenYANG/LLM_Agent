@@ -11,11 +11,15 @@ public class TemplateDto {
     /** JSON 数组字符串 */
     private String tags;
     private String templateLink;
+    // 头像地址
+    private String avatarUrl;
     private Integer createdBy;
     private Integer isEnabled;
     private Double fileSize;
     // 展示用：创建人名称
     private String createdByName;
+    private String createTime;
+    private String updateTime;
 }
 
 

@@ -15,6 +15,8 @@ public class CsTemplate {
      */
     private String tags;
     private String templateLink;
+    /** 头像地址 */
+    private String avatarUrl;
     private Integer createdBy;
     private LocalDateTime createdTime;
     private LocalDateTime updatedTime;
