@@ -1,0 +1,27 @@
+package com.llm.nlp.entity.integrity;
+
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+@Data
+public class CsTemplate {
+    private Long id;
+    private String templateType;
+    private String templateName;
+    private String templateDesc;
+    /**
+     * JSON 数组字符串，例如: ["tag1","tag2"]
+     */
+    private String tags;
+    private String templateLink;
+    private Integer createdBy;
+    private LocalDateTime createdTime;
+    private LocalDateTime updatedTime;
+    /** 0-启用，1-禁用 */
+    private Integer isEnabled;
+    /** 文件大小（单位：KB） */
+    private Double fileSize;
+}
+
+

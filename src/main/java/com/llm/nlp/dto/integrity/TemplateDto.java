@@ -1,0 +1,21 @@
+package com.llm.nlp.dto.integrity;
+
+import lombok.Data;
+
+@Data
+public class TemplateDto {
+    private Long id;
+    private String templateType;
+    private String templateName;
+    private String templateDesc;
+    /** JSON 数组字符串 */
+    private String tags;
+    private String templateLink;
+    private Integer createdBy;
+    private Integer isEnabled;
+    private Double fileSize;
+    // 展示用：创建人名称
+    private String createdByName;
+}
+
+

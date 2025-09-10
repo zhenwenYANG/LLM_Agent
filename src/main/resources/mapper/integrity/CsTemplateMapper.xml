@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsTemplateMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsTemplate">
+        <id column="id" property="id"/>
+        <result column="template_type" property="templateType"/>
+        <result column="template_name" property="templateName"/>
+        <result column="template_desc" property="templateDesc"/>
+        <result column="tags" property="tags"/>
+        <result column="template_link" property="templateLink"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+        <result column="is_enabled" property="isEnabled"/>
+        <result column="file_size" property="fileSize"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, template_type, template_name, template_desc, tags, template_link, created_by, created_time, updated_time, is_enabled, file_size
+    </sql>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsTemplate" useGeneratedKeys="true" keyProperty="id">
+        insert into cs_template (template_type, template_name, template_desc, tags, template_link, created_by, created_time, updated_time, is_enabled, file_size)
+        values (#{templateType}, #{templateName}, #{templateDesc}, #{tags}, #{templateLink}, #{createdBy}, #{createdTime}, #{updatedTime}, #{isEnabled}, #{fileSize})
+    </insert>
+
+    <update id="update" parameterType="com.llm.nlp.entity.integrity.CsTemplate">
+        update cs_template
+        <set>
+            <if test="templateType != null">template_type = #{templateType},</if>
+            <if test="templateName != null">template_name = #{templateName},</if>
+            <if test="templateDesc != null">template_desc = #{templateDesc},</if>
+            <if test="tags != null">tags = #{tags},</if>
+            <if test="templateLink != null">template_link = #{templateLink},</if>
+            <if test="createdBy != null">created_by = #{createdBy},</if>
+            <if test="createdTime != null">created_time = #{createdTime},</if>
+            <if test="updatedTime != null">updated_time = #{updatedTime},</if>
+            <if test="isEnabled != null">is_enabled = #{isEnabled},</if>
+            <if test="fileSize != null">file_size = #{fileSize},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from cs_template where id = #{id}
+    </delete>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/> from cs_template where id = #{id}
+    </select>
+
+    <!-- 带创建人名称的列表查询 -->
+    <select id="selectByFilter" resultType="com.llm.nlp.dto.integrity.TemplateDto">
+        select 
+          t.id, t.template_type as templateType, t.template_name as templateName, t.template_desc as templateDesc,
+          t.tags, t.template_link as templateLink, t.created_by as createdBy, t.is_enabled as isEnabled, t.file_size as fileSize,
+          coalesce(u.display_name, u.username) as createdByName
+        from cs_template t
+        left join cs_user u on u.id = t.created_by
+        <where>
+            <if test="templateType != null and templateType != ''">
+                and t.template_type = #{templateType}
+            </if>
+            <if test="templateName != null and templateName != ''">
+                and t.template_name like concat('%', #{templateName}, '%')
+            </if>
+            <if test="isEnabled != null">
+                and t.is_enabled = #{isEnabled}
+            </if>
+            <if test="createdBy != null">
+                and t.created_by = #{createdBy}
+            </if>
+        </where>
+        order by t.updated_time desc
+    </select>
+
+    <select id="selectDtoById" resultType="com.llm.nlp.dto.integrity.TemplateDto">
+        select 
+          t.id, t.template_type as templateType, t.template_name as templateName, t.template_desc as templateDesc,
+          t.tags, t.template_link as templateLink, t.created_by as createdBy, t.is_enabled as isEnabled, t.file_size as fileSize,
+          coalesce(u.display_name, u.username) as createdByName
+        from cs_template t
+        left join cs_user u on u.id = t.created_by
+        where t.id = #{id}
+    </select>
+
+    <select id="checkNameExists" resultType="int">
+        select count(1) from cs_template
+        where template_name = #{templateName}
+        <if test="excludeId != null">
+            and id != #{excludeId}
+        </if>
+    </select>
+
+</mapper>
+
+

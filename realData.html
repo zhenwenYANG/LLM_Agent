@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今日生产信息可视化</title>
+  <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+    body{background:#f5f7fa;color:#333;min-height:100vh;padding:20px}
+    .container{max-width:1000px;margin:0 auto;background:#fff;border-radius:15px;box-shadow:0 10px 30px rgba(0,0,0,.1);overflow:hidden}
+    .info{padding:20px;border-bottom:1px solid #eaeaea}
+    .info h2{margin-bottom:10px;font-size:22px}
+    .info p{margin-bottom:6px;line-height:1.5}
+    .header{text-align:center;padding:25px 20px;background:linear-gradient(90deg,#3498db,#2c3e50);color:#fff}
+    .header h1{font-size:26px;margin-bottom:10px}
+    .chart-tabs{display:flex;justify-content:center;background:#f8f9fa;border-bottom:1px solid #eaeaea}
+    .tab{padding:15px 30px;cursor:pointer;font-weight:600;transition:.3s;border-bottom:3px solid transparent}
+    .tab:hover{background:#eef2f7}
+    .tab.active{border-bottom:3px solid #3498db;color:#3498db}
+    .chart-container{padding:20px;height:500px}
+    .chart{width:100%;height:100%}
+    .footer{text-align:center;padding:15px;color:#7f8c8d;font-size:14px;background:#f8f9fa;border-top:1px solid #eaeaea}
+    @media(max-width:768px){.tab{padding:12px 20px;font-size:14px}.chart-container{height:400px}}
+    @media(max-width:480px){.tab{padding:10px 15px;font-size:13px}.chart-container{height:350px}.header h1{font-size:22px}}
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="info">
+    <h2>今日生产信息</h2>
+    <p>设备名称：HX-5000混合机</p>
+    <p>放料时间：2025-09-08 08:30:00</p>
+    <p>混合公式：F-2025-09配方</p>
+    <p>混合类型：干粉混合</p>
+    <p>总重量：12.5 吨</p>
+  </div>
+
+  <div class="header">
+    <h1>材料用量可视化</h1>
+    <p>点击下方选项卡查看折线 / 柱状 / 饼图</p>
+  </div>
+
+  <div class="chart-tabs">
+    <div class="tab active" data-chart="line">折线图</div>
+    <div class="tab" data-chart="bar">柱状图</div>
+    <div class="tab" data-chart="pie">饼图</div>
+  </div>
+
+  <div class="chart-container">
+    <div id="chart" class="chart"></div>
+  </div>
+
+  <div class="footer">基于 ECharts 的动态图表展示 - 2025年9月8日</div>
+</div>
+
+<script>
+  /* 材料数据 */
+  const materials = [
+    {name: "碳酸钙", actual: 3.2, setUp: 3.0},
+    {name: "二氧化硅", actual: 2.8, setUp: 2.5},
+    {name: "氧化锌", actual: 1.5, setUp: 1.5},
+    {name: "滑石粉", actual: 2.0, setUp: 2.2},
+    {name: "硅藻土", actual: 1.8, setUp: 1.8},
+    {name: "高岭土", actual: 1.2, setUp: 1.5}
+  ];
+  const names     = materials.map(m => m.name);
+  const actuals   = materials.map(m => m.actual);
+  const setups    = materials.map(m => m.setUp);
+
+  const chartDom = document.getElementById('chart');
+  const myChart  = echarts.init(chartDom);
+
+  const chartOptions = {
+    line:{
+      title:{text:'材料实际用量',left:'center',top:10},
+      tooltip:{trigger:'axis'},
+      legend:{data:['实际用量'],bottom:10},
+      grid:{left:'3%',right:'4%',bottom:'15%',top:'15%',containLabel:true},
+      xAxis:{type:'category',boundaryGap:false,data:names},
+      yAxis:{type:'value'},
+      series:[{name:'实际用量',type:'line',smooth:true,data:actuals,lineStyle:{width:3,color:'#3498db'},itemStyle:{color:'#3498db'}}]
+    },
+    bar:{
+      title:{text:'材料设定值',left:'center',top:10},
+      tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},
+      grid:{left:'3%',right:'4%',bottom:'10%',top:'15%',containLabel:true},
+      xAxis:{type:'category',data:names},
+      yAxis:{type:'value'},
+      series:[{name:'设定值',type:'bar',data:setups,barWidth:'45%',itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#3498db'},{offset:1,color:'#2c3e50'}])}}]
+    },
+    pie:{
+      title:{text:'材料用量占比',left:'center',top:10},
+      tooltip:{trigger:'item'},
+      legend:{bottom:10},
+      series:[{
+        name:'用量占比',
+        type:'pie',
+        radius:'68%',
+        center:['50%','50%'],
+        data:names.map((n,i)=>({value:actuals[i],name:n})),
+        label:{formatter:'{b}: {c}'},
+        itemStyle:{borderRadius:6,borderColor:'#fff',borderWidth:2}
+      }]
+    }
+  };
+
+  myChart.setOption(chartOptions.line);
+
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click',function(){
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      this.classList.add('active');
+      myChart.setOption(chartOptions[this.dataset.chart]);
+    });
+  });
+  window.addEventListener('resize',()=>myChart.resize());
+</script>
+</body>
+</html>
