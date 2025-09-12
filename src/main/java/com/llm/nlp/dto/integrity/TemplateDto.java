@@ -13,6 +13,8 @@ public class TemplateDto {
     private String templateLink;
     // 头像地址
     private String avatarUrl;
+    // 提示词内容
+    private String promptText;
     private Integer createdBy;
     private Integer isEnabled;
     private Double fileSize;
