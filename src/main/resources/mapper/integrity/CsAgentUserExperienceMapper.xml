@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsAgentUserExperienceMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsAgentUserExperience">
+        <id column="id" property="id"/>
+        <result column="agent_id" property="agentId"/>
+        <result column="quick_commands" property="quickCommands"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, agent_id, quick_commands, created_by, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsAgentUserExperience" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cs_agent_user_experience 
+        (agent_id, quick_commands, created_by, create_time, update_time)
+        VALUES (#{agentId}, #{quickCommands}, #{createdBy}, NOW(), NOW())
+    </insert>
+
+    <update id="updateByAgentId">
+        UPDATE cs_agent_user_experience 
+        SET quick_commands = #{quickCommands}, 
+            created_by = #{createdBy}, 
+            update_time = NOW()
+        WHERE agent_id = #{agentId}
+    </update>
+
+    <delete id="deleteByAgentId">
+        DELETE FROM cs_agent_user_experience WHERE agent_id = #{agentId}
+    </delete>
+
+    <select id="selectByAgentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> 
+        FROM cs_agent_user_experience 
+        WHERE agent_id = #{agentId}
+    </select>
+
+    <select id="selectDtoByAgentId" resultType="com.llm.nlp.dto.integrity.AgentUserExperienceDto">
+        SELECT 
+            id, agent_id as agentId, quick_commands as quickCommands, 
+            created_by as createdBy,
+            DATE_FORMAT(create_time, '%Y-%m-%d %H:%i:%s') as createTime,
+            DATE_FORMAT(update_time, '%Y-%m-%d %H:%i:%s') as updateTime
+        FROM cs_agent_user_experience 
+        WHERE agent_id = #{agentId}
+    </select>
+
+    <select id="countByAgentId" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM cs_agent_user_experience WHERE agent_id = #{agentId}
+    </select>
+
+</mapper>

@@ -4,10 +4,12 @@ import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.dto.integrity.AgentDto;
 import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import com.llm.nlp.dto.integrity.TemplateDto;
+import com.llm.nlp.dto.integrity.AgentUserExperienceDto;
 import com.llm.nlp.util.JwtUtil;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import com.llm.nlp.service.integrity.AgentService;
+import com.llm.nlp.service.integrity.CsAgentUserExperienceService;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,6 +26,9 @@ public class AgentController {
     
     @Resource
     private JwtUtil jwtUtil;
+    
+    @Resource
+    private CsAgentUserExperienceService userExperienceService;
     
     @PostMapping
     public ApiResult<Boolean> addAgent(@RequestBody AgentDto agentDto) {
@@ -160,6 +165,35 @@ public class AgentController {
     public ApiResult<List<TemplateDto>> listTemplatesByAgent(@PathVariable Long agentId) {
         List<TemplateDto> list = agentService.getTemplatesByAgent(agentId);
         return ApiResult.success(list);
+    }
+
+    /**
+     * 获取智能体进阶版配置
+     */
+    @GetMapping("/{agentId}/pro")
+    public ApiResult<AgentUserExperienceDto> getUserExperience(@PathVariable Long agentId) {
+        AgentUserExperienceDto config = userExperienceService.getByAgentId(agentId);
+        return ApiResult.success(config);
+    }
+
+    /**
+     * 保存或更新智能体进阶版配置
+     * body 参数： { "agentId":1, "quickCommands":"[{\"name\":\"问候\",\"command\":\"你好\"}]" }
+     */
+    @PostMapping("/pro")
+    public ApiResult<Boolean> saveOrUpdateUserExperience(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        Number agentIdNum = (Number) body.get("agentId");
+        String quickCommands = (String) body.get("quickCommands");
+        
+        if (agentIdNum == null) {
+            return ApiResult.error("智能体ID不能为空");
+        }
+        
+        Long agentId = agentIdNum.longValue();
+        Integer createdBy = getUserIdFromToken(request);
+        String errorMsg = userExperienceService.saveOrUpdate(agentId, quickCommands, createdBy);
+        
+        return errorMsg == null ? ApiResult.success(true, "保存成功") : ApiResult.error(errorMsg);
     }
 
     private Integer getUserIdFromToken(HttpServletRequest request) {
