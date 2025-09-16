@@ -67,8 +67,8 @@ public class CsTemplateServiceImpl implements CsTemplateService {
     }
 
     @Override
-    public List<com.llm.nlp.dto.integrity.TemplateDto> list(String templateType, String templateName, Integer isEnabled, Integer createdBy) {
-        return csTemplateMapper.selectByFilter(templateType, templateName, isEnabled, createdBy);
+    public List<com.llm.nlp.dto.integrity.TemplateDto> list(String templateType, String templateName, String category, Integer isEnabled, Integer createdBy) {
+        return csTemplateMapper.selectByFilter(templateType, templateName, category, isEnabled, createdBy);
     }
 }
 

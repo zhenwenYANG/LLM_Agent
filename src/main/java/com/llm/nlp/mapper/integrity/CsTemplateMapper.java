@@ -18,10 +18,11 @@ public interface CsTemplateMapper {
     CsTemplate selectById(Long id);
 
     /**
-     * 条件查询：支持按类型、名称、启用状态、创建人等过滤
+     * 条件查询：支持按类型、名称、分类、启用状态、创建人等过滤
      */
     List<com.llm.nlp.dto.integrity.TemplateDto> selectByFilter(@Param("templateType") String templateType,
                                     @Param("templateName") String templateName,
+                                    @Param("category") String category,
                                     @Param("isEnabled") Integer isEnabled,
                                     @Param("createdBy") Integer createdBy);
 

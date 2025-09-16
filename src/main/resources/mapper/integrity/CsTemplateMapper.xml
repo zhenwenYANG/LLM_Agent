@@ -7,6 +7,7 @@
         <result column="template_type" property="templateType"/>
         <result column="template_name" property="templateName"/>
         <result column="template_desc" property="templateDesc"/>
+        <result column="category" property="category"/>
         <result column="tags" property="tags"/>
         <result column="template_link" property="templateLink"/>
         <result column="avatar_url" property="avatarUrl"/>
@@ -19,12 +20,12 @@
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, template_type, template_name, template_desc, tags, template_link, avatar_url, prompt_text, created_by, created_time, updated_time, is_enabled, file_size
+        id, template_type, template_name, template_desc, category, tags, template_link, avatar_url, prompt_text, created_by, created_time, updated_time, is_enabled, file_size
     </sql>
 
     <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsTemplate" useGeneratedKeys="true" keyProperty="id">
-        insert into cs_template (template_type, template_name, template_desc, tags, template_link, avatar_url, prompt_text, created_by, created_time, updated_time, is_enabled, file_size)
-        values (#{templateType}, #{templateName}, #{templateDesc}, #{tags}, #{templateLink}, #{avatarUrl}, #{promptText}, #{createdBy}, #{createdTime}, #{updatedTime}, #{isEnabled}, #{fileSize})
+        insert into cs_template (template_type, template_name, template_desc, category, tags, template_link, avatar_url, prompt_text, created_by, created_time, updated_time, is_enabled, file_size)
+        values (#{templateType}, #{templateName}, #{templateDesc}, #{category}, #{tags}, #{templateLink}, #{avatarUrl}, #{promptText}, #{createdBy}, #{createdTime}, #{updatedTime}, #{isEnabled}, #{fileSize})
     </insert>
 
     <update id="update" parameterType="com.llm.nlp.entity.integrity.CsTemplate">
@@ -33,6 +34,7 @@
             <if test="templateType != null">template_type = #{templateType},</if>
             <if test="templateName != null">template_name = #{templateName},</if>
             <if test="templateDesc != null">template_desc = #{templateDesc},</if>
+            <if test="category != null">category = #{category},</if>
             <if test="tags != null">tags = #{tags},</if>
             <if test="templateLink != null">template_link = #{templateLink},</if>
             <if test="avatarUrl != null">avatar_url = #{avatarUrl},</if>
@@ -57,7 +59,7 @@
     <!-- 带创建人名称的列表查询 -->
     <select id="selectByFilter" resultType="com.llm.nlp.dto.integrity.TemplateDto">
         select 
-          t.id, t.template_type as templateType, t.template_name as templateName, t.template_desc as templateDesc,
+          t.id, t.template_type as templateType, t.template_name as templateName, t.template_desc as templateDesc, t.category,
           t.tags, t.template_link as templateLink, t.avatar_url as avatarUrl, t.prompt_text as promptText, t.created_by as createdBy, t.is_enabled as isEnabled, t.file_size as fileSize,
           coalesce(u.display_name, u.username) as createdByName,t.created_time as createTime,t.updated_time as updateTime
         from cs_template t
@@ -68,6 +70,9 @@
             </if>
             <if test="templateName != null and templateName != ''">
                 and t.template_name like concat('%', #{templateName}, '%')
+            </if>
+            <if test="category != null and category != ''">
+                and t.category = #{category}
             </if>
             <if test="isEnabled != null">
                 and t.is_enabled = #{isEnabled}
@@ -81,7 +86,7 @@
 
     <select id="selectDtoById" resultType="com.llm.nlp.dto.integrity.TemplateDto">
         select 
-          t.id, t.template_type as templateType, t.template_name as templateName, t.template_desc as templateDesc,
+          t.id, t.template_type as templateType, t.template_name as templateName, t.template_desc as templateDesc, t.category,
           t.tags, t.template_link as templateLink, t.avatar_url as avatarUrl, t.prompt_text as promptText, t.created_by as createdBy, t.is_enabled as isEnabled, t.file_size as fileSize,
           coalesce(u.display_name, u.username) as createdByName,t.created_time as createTime,t.updated_time as updateTime
         from cs_template t
@@ -99,7 +104,7 @@
 
     <select id="selectByIds" resultType="com.llm.nlp.dto.integrity.TemplateDto">
         select 
-          t.id, t.template_type as templateType, t.template_name as templateName, t.template_desc as templateDesc,
+          t.id, t.template_type as templateType, t.template_name as templateName, t.template_desc as templateDesc, t.category,
           t.tags, t.template_link as templateLink, t.avatar_url as avatarUrl, t.prompt_text as promptText, t.created_by as createdBy, t.is_enabled as isEnabled, t.file_size as fileSize,
           coalesce(u.display_name, u.username) as createdByName,t.created_time as createTime,t.updated_time as updateTime
         from cs_template t

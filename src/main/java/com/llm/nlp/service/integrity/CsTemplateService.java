@@ -14,7 +14,7 @@ public interface CsTemplateService {
 
     TemplateDto getById(Long id);
 
-    List<TemplateDto> list(String templateType, String templateName, Integer isEnabled, Integer createdBy);
+    List<TemplateDto> list(String templateType, String templateName, String category, Integer isEnabled, Integer createdBy);
 }
 
 

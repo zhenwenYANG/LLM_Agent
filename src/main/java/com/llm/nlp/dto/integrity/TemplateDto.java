@@ -8,6 +8,8 @@ public class TemplateDto {
     private String templateType;
     private String templateName;
     private String templateDesc;
+    /** 模板分类 */
+    private String category;
     /** JSON 数组字符串 */
     private String tags;
     private String templateLink;

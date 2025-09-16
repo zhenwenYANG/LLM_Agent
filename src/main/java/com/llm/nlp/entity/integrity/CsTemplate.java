@@ -10,6 +10,8 @@ public class CsTemplate {
     private String templateType;
     private String templateName;
     private String templateDesc;
+    /** 模板分类 */
+    private String category;
     /**
      * JSON 数组字符串，例如: ["tag1","tag2"]
      */

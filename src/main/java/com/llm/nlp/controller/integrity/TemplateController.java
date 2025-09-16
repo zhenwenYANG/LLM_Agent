@@ -49,10 +49,11 @@ public class TemplateController {
     @GetMapping("/list")
     public ApiResult<List<com.llm.nlp.dto.integrity.TemplateDto>> list(@RequestParam(required = false) String templateType,
                                             @RequestParam(required = false) String templateName,
+                                            @RequestParam(required = false) String category,
                                             @RequestParam(required = false) Integer isEnabled,
                                             HttpServletRequest request) {
         Integer createdBy = getUserIdFromToken(request);
-        return ApiResult.success(csTemplateService.list(templateType, templateName, isEnabled, createdBy));
+        return ApiResult.success(csTemplateService.list(templateType, templateName, category, isEnabled, createdBy));
     }
 
     private void setCreatedByFromToken(TemplateDto dto, HttpServletRequest request) {
