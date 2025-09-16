@@ -29,6 +29,11 @@ public interface CsTemplateMapper {
     Integer checkNameExists(@Param("templateName") String templateName, @Param("excludeId") Long excludeId);
 
     com.llm.nlp.dto.integrity.TemplateDto selectDtoById(Long id);
+
+    /**
+     * 根据ID列表批量查询模板DTO
+     */
+    List<com.llm.nlp.dto.integrity.TemplateDto> selectByIds(@Param("ids") List<Long> ids);
 }
 
 

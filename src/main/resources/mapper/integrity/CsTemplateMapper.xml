@@ -97,6 +97,20 @@
         </if>
     </select>
 
+    <select id="selectByIds" resultType="com.llm.nlp.dto.integrity.TemplateDto">
+        select 
+          t.id, t.template_type as templateType, t.template_name as templateName, t.template_desc as templateDesc,
+          t.tags, t.template_link as templateLink, t.avatar_url as avatarUrl, t.prompt_text as promptText, t.created_by as createdBy, t.is_enabled as isEnabled, t.file_size as fileSize,
+          coalesce(u.display_name, u.username) as createdByName,t.created_time as createTime,t.updated_time as updateTime
+        from cs_template t
+        left join cs_user u on u.id = t.created_by
+        where t.id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        order by t.updated_time desc
+    </select>
+
 </mapper>
 
 

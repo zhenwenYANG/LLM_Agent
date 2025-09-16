@@ -5,6 +5,7 @@ import com.llm.nlp.dto.integrity.AgentDto;
 import com.llm.nlp.dto.integrity.DeskDataDto;
 import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import com.llm.nlp.dto.integrity.KnowledgeFileDto;
+import com.llm.nlp.dto.integrity.TemplateDto;
 import com.llm.nlp.entity.integrity.*;
 import com.llm.nlp.service.integrity.*;
 import com.llm.nlp.util.JwtUtil;
@@ -96,6 +97,8 @@ public class DeskController {
                     // 查询智能体的模型配置
                     CsAgentModelConfig modelConfig = csAgentModelConfigService.getByAgentId(agent.getId());
                     agentWithBindings.setModelConfig(modelConfig);
+                    
+                    // 注意：模板信息已经通过 BeanUtils.copyProperties 从 AgentDto 复制过来了
                     
                     agentWithBindingsList.add(agentWithBindings);
                 }

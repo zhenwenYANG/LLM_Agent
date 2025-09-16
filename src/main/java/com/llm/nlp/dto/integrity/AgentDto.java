@@ -20,6 +20,8 @@ public class AgentDto {
 
     private List<GroupInfo> groups;
 
+    private List<TemplateDto> templates;
+
     @Data
     @NoArgsConstructor
     @AllArgsConstructor

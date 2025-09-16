@@ -3,6 +3,10 @@ package com.llm.nlp.controller.integrity;
 import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.dto.integrity.AgentDto;
 import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
+import com.llm.nlp.dto.integrity.TemplateDto;
+import com.llm.nlp.util.JwtUtil;
+import io.jsonwebtoken.Claims;
+import jakarta.servlet.http.HttpServletRequest;
 import com.llm.nlp.service.integrity.AgentService;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +21,9 @@ public class AgentController {
     
     @Resource
     private AgentService agentService;
+    
+    @Resource
+    private JwtUtil jwtUtil;
     
     @PostMapping
     public ApiResult<Boolean> addAgent(@RequestBody AgentDto agentDto) {
@@ -93,6 +100,79 @@ public class AgentController {
     public ApiResult<List<KnowledgeBaseDto>> listKnowledgesByAgent(@PathVariable Long agentId) {
         List<KnowledgeBaseDto> list = agentService.getKnowledgeBasesByAgent(agentId);
         return ApiResult.success(list);
+    }
+
+    /**
+     * 智能体绑定/解绑单个模板
+     * body 参数： { "agentId":1, "templateId":2, "bind":true }
+     */
+    @PostMapping("/template")
+    public ApiResult<Boolean> operateTemplate(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        Number agentIdNum = (Number) body.get("agentId");
+        Number templateIdNum = (Number) body.get("templateId");
+        Boolean bindFlag = (Boolean) body.get("bind"); // true=绑定，false=解绑
+        if (agentIdNum == null || templateIdNum == null || bindFlag == null) {
+            return ApiResult.error("请求参数错误");
+        }
+        Long agentId = agentIdNum.longValue();
+        Long templateId = templateIdNum.longValue();
+        Integer createdBy = getUserIdFromToken(request);
+        String err = agentService.updateAgentTemplate(agentId, templateId, bindFlag, createdBy);
+        return err == null ? ApiResult.success(true, bindFlag ? "绑定成功" : "解绑成功") : ApiResult.error(err);
+    }
+
+    /**
+     * 智能体批量绑定模板
+     * body 参数： { "agentId":1, "templateIds":[2,3] }
+     * 注意：templateIds 可以为空或null，表示解除所有模板绑定
+     */
+    @PostMapping("/templates/bind")
+    public ApiResult<Boolean> bindAgentToTemplates(@RequestBody Map<String, Object> bindInfo, HttpServletRequest request) {
+        Number agentIdNum = (Number) bindInfo.get("agentId");
+        @SuppressWarnings("unchecked")
+        List<Number> templateIdNums = (List<Number>) bindInfo.get("templateIds");
+
+        if (agentIdNum == null) {
+            return ApiResult.error("智能体ID不能为空");
+        }
+
+        Long agentId = agentIdNum.longValue();
+        List<Long> templateIds = null;
+        
+        // 处理模板ID列表，允许为空
+        if (templateIdNums != null && !templateIdNums.isEmpty()) {
+            templateIds = templateIdNums.stream()
+                    .map(Number::longValue)
+                    .collect(Collectors.toList());
+        }
+
+        Integer createdBy = getUserIdFromToken(request);
+        String errorMsg = agentService.bindAgentToTemplates(agentId, templateIds, createdBy);
+        
+        String successMsg = (templateIds == null || templateIds.isEmpty()) ? "解除绑定成功" : "绑定成功";
+        return errorMsg == null ? ApiResult.success(true, successMsg) : ApiResult.error(errorMsg);
+    }
+
+    /**
+     * 根据智能体查询模板列表
+     */
+    @GetMapping("/{agentId}/templates")
+    public ApiResult<List<TemplateDto>> listTemplatesByAgent(@PathVariable Long agentId) {
+        List<TemplateDto> list = agentService.getTemplatesByAgent(agentId);
+        return ApiResult.success(list);
+    }
+
+    private Integer getUserIdFromToken(HttpServletRequest request) {
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7);
+            Claims claims = jwtUtil.getClaimsFromToken(token);
+            Object uid = claims.get("userId");
+            if (uid != null) {
+                return Integer.parseInt(uid.toString());
+            }
+        }
+        return null;
     }
 
 }

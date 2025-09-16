@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.AgentTemplateMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.AgentTemplate">
+        <id column="id" property="id"/>
+        <result column="agent_id" property="agentId"/>
+        <result column="template_id" property="templateId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="created_by" property="createdBy"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, agent_id, template_id, create_time, created_by
+    </sql>
+
+    <insert id="batchInsert">
+        INSERT INTO cs_agent_template (agent_id, template_id, create_time, created_by)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.agentId}, #{item.templateId}, NOW(), #{item.createdBy})
+        </foreach>
+    </insert>
+
+    <insert id="insertOne">
+        INSERT INTO cs_agent_template (agent_id, template_id, create_time, created_by)
+        VALUES (#{agentId}, #{templateId}, NOW(), #{createdBy})
+    </insert>
+
+    <delete id="deleteByAgentId">
+        DELETE FROM cs_agent_template WHERE agent_id = #{agentId}
+    </delete>
+
+    <delete id="deleteRelation">
+        DELETE FROM cs_agent_template
+        WHERE agent_id = #{agentId} AND template_id = #{templateId}
+    </delete>
+
+    <select id="selectTemplateIdsByAgentId" resultType="java.lang.Long">
+        SELECT template_id FROM cs_agent_template WHERE agent_id = #{agentId}
+    </select>
+
+    <select id="countRelation" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM cs_agent_template
+        WHERE agent_id = #{agentId} AND template_id = #{templateId}
+    </select>
+</mapper>

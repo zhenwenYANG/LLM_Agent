@@ -69,6 +69,11 @@ public class DeskDataDto {
          * 智能体的模型配置
          */
         private CsAgentModelConfig modelConfig;
+        
+        /**
+         * 智能体绑定的模板列表
+         */
+        private List<TemplateDto> templates;
 
         @Data
         public static class GroupInfo {

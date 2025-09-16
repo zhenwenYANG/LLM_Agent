@@ -2,6 +2,7 @@ package com.llm.nlp.service.integrity.impl;
 
 import com.llm.nlp.dto.integrity.AgentDto;
 import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
+import com.llm.nlp.dto.integrity.TemplateDto;
 import com.llm.nlp.entity.integrity.AgentGroup;
 import com.llm.nlp.entity.integrity.CsAgent;
 import com.llm.nlp.mapper.integrity.*;
@@ -35,6 +36,12 @@ public class AgentServiceImpl implements AgentService {
 
     @Resource
     private UserGroupMapper userGroupMapper;
+
+    @Resource
+    private AgentTemplateMapper agentTemplateMapper;
+
+    @Resource
+    private CsTemplateMapper csTemplateMapper;
 
     @Override
     @Transactional
@@ -200,6 +207,10 @@ public class AgentServiceImpl implements AgentService {
             dto.setGroups(groups);
         }
 
+        // 获取智能体绑定的模板信息
+        List<TemplateDto> templates = getTemplatesByAgent(agent.getId());
+        dto.setTemplates(templates);
+
         return dto;
     }
 
@@ -251,5 +262,86 @@ public class AgentServiceImpl implements AgentService {
         return agents.stream()
                 .map(this::convertToDto)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<TemplateDto> getTemplatesByAgent(Long agentId) {
+        if (agentId == null) {
+            return List.of();
+        }
+        List<Long> templateIds = agentTemplateMapper.selectTemplateIdsByAgentId(agentId);
+        if (templateIds == null || templateIds.isEmpty()) {
+            return List.of();
+        }
+        return csTemplateMapper.selectByIds(templateIds);
+    }
+
+    @Override
+    @Transactional
+    public String updateAgentTemplate(Long agentId, Long templateId, boolean bind, Integer createdBy) {
+        if (agentId == null || templateId == null) {
+            return "智能体ID和模板ID不能为空";
+        }
+        // 智能体存在校验
+        if (csAgentMapper.selectById(agentId) == null) {
+            return "智能体不存在";
+        }
+        // 模板存在校验
+        if (csTemplateMapper.selectById(templateId) == null) {
+            return "模板不存在";
+        }
+        if (bind) {
+            // 绑定：若已存在，则不重复插入
+            if (agentTemplateMapper.countRelation(agentId, templateId) > 0) {
+                return "已绑定，无需重复操作";
+            }
+            int rows = agentTemplateMapper.insertOne(agentId, templateId, createdBy);
+            return rows > 0 ? null : "绑定失败";
+        } else {
+            // 解绑
+            int rows = agentTemplateMapper.deleteRelation(agentId, templateId);
+            return rows > 0 ? null : "解绑失败或已不存在关系";
+        }
+    }
+
+    @Override
+    @Transactional
+    public String bindAgentToTemplates(Long agentId, List<Long> templateIds, Integer createdBy) {
+        // 验证智能体是否存在
+        if (agentId == null || csAgentMapper.selectById(agentId) == null) {
+            return "智能体ID " + agentId + " 不存在";
+        }
+
+        // 如果模板ID列表不为空，验证模板是否都存在
+        if (templateIds != null && !templateIds.isEmpty()) {
+            for (Long templateId : templateIds) {
+                if (csTemplateMapper.selectById(templateId) == null) {
+                    return "模板ID " + templateId + " 不存在";
+                }
+            }
+        }
+
+        try {
+            // 删除该智能体的所有模板关联
+            agentTemplateMapper.deleteByAgentId(agentId);
+
+            // 如果模板ID列表不为空，则批量创建新的关联关系
+            if (templateIds != null && !templateIds.isEmpty()) {
+                List<com.llm.nlp.entity.integrity.AgentTemplate> agentTemplates = templateIds.stream()
+                        .map(templateId -> {
+                            com.llm.nlp.entity.integrity.AgentTemplate at = new com.llm.nlp.entity.integrity.AgentTemplate();
+                            at.setAgentId(agentId);
+                            at.setTemplateId(templateId);
+                            at.setCreatedBy(createdBy);
+                            return at;
+                        })
+                        .collect(Collectors.toList());
+                agentTemplateMapper.batchInsert(agentTemplates);
+            }
+
+            return null;
+        } catch (Exception e) {
+            return "操作模板关系时发生错误：" + e.getMessage();
+        }
     }
 } 
