@@ -25,6 +25,8 @@ public class CsChatMessageLog {
 	private BigDecimal replyDurationSeconds; // 回复耗时(s)=输出token/token传送速率
 	// 当前用户对该消息的反馈：0=赞,1=踩；无记录则为 null（非表字段）
 	private Integer feedbackType;
+	// 用户名称（关联cs_user表，非表字段）
+	private String userName;
 	private LocalDateTime createTime;   // 创建时间
 }
 
