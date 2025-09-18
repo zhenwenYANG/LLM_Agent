@@ -74,6 +74,14 @@
         ORDER BY e.id DESC
     </select>
 
+    <select id="findPendingModelEvaluations" resultMap="BaseResultMap">
+        SELECT e.id, e.message_id, e.queue_id, e.score_json, e.content_fix, e.status, e.evaluator, e.evaluate_time
+        FROM cs_chat_message_evaluation e
+        INNER JOIN cs_evaluation_queue q ON e.queue_id = q.id
+        WHERE e.status = 0 AND q.type = 1
+        ORDER BY e.id ASC
+    </select>
+
 </mapper>
 
 

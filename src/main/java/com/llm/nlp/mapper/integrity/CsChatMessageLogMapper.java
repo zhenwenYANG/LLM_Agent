@@ -92,6 +92,9 @@ public interface CsChatMessageLogMapper {
 					 @Param("chatId") String chatId,
 					 @Param("start") LocalDateTime start,
 					 @Param("end") LocalDateTime end);
+
+	// 根据消息ID查询聊天记录
+	CsChatMessageLog selectByMessageId(@Param("messageId") String messageId);
 }
 
 

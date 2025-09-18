@@ -105,6 +105,8 @@ public class GeneralModelServiceImpl implements GeneralModelService {
             sysMsg.put("content", "You are a helpful assistant good at translating texts. Translate everything the user sends into " + lang + " while keeping EXACTLY the same format as the input: preserve all line breaks, spacing, and bullet points ·/-/* in their original positions. Only return the translated text.");
         } else if ("chat".equalsIgnoreCase(taskType)) {
             sysMsg.put("content", "You are a helpful assistant");
+        } else if ("evaluation".equalsIgnoreCase(taskType)) {
+            sysMsg.put("content", "你是一个专业的对话质量评估专家。请根据提供的评估维度，对用户输入和模型回复的对话质量进行评估。你必须严格按照指定的评估维度进行打分，每个维度给出0-5分的评分，其中0分最差，5分最好。最终必须输出JSON格式的评分结果，格式为：[{\"dimensionId\": 维度ID, \"score\": 分数}, ...]。除了JSON结果外，不要输出任何其他内容。");
         } else {
             throw new IllegalArgumentException("不支持的type: " + taskType);
         }
@@ -179,6 +181,8 @@ public class GeneralModelServiceImpl implements GeneralModelService {
         } else if ("translate".equalsIgnoreCase(taskType)) {
             String lang = StringUtils.hasText(targetLang) ? targetLang : "zh";
             sysMsg.put("content", "You are a helpful assistant good at translating texts. Translate everything the user sends into " + lang + " while keeping EXACTLY the same format as the input: preserve all line breaks, spacing, and bullet points ·/-/* in their original positions. Only return the translated text.");
+        } else if ("evaluation".equalsIgnoreCase(taskType)) {
+            sysMsg.put("content", "你是一个专业的对话质量评估专家。请根据提供的评估维度，对用户输入和模型回复的对话质量进行评估。你必须严格按照指定的评估维度进行打分，每个维度给出0-5分的评分，其中0分最差，5分最好。最终必须输出JSON格式的评分结果，格式为：[{\"dimensionId\": 维度ID, \"score\": 分数}, ...]。除了JSON结果外，不要输出任何其他内容。");
         }
         messages.add(sysMsg);
         ObjectNode userMsg = mapper.createObjectNode();
@@ -250,6 +254,8 @@ public class GeneralModelServiceImpl implements GeneralModelService {
         } else if ("translate".equalsIgnoreCase(taskType)) {
             String lang = StringUtils.hasText(targetLang) ? targetLang : "zh";
             return "Translate the following text into " + lang + " while keeping EXACTLY the same format: preserve all line breaks, spacing, and bullet points ·/-/* in their original positions.\n" + text;
+        } else if ("evaluation".equalsIgnoreCase(taskType)) {
+            return "你是一个专业的对话质量评估专家。请根据提供的评估维度，对用户输入和模型回复的对话质量进行评估。你必须严格按照指定的评估维度进行打分，每个维度给出0-5分的评分，其中0分最差，5分最好。最终必须输出JSON格式的评分结果，格式为：[{\"dimensionId\": 维度ID, \"score\": 分数}, ...]。除了JSON结果外，不要输出任何其他内容。\n" + text;
         }
         throw new IllegalArgumentException("不支持的type: " + taskType);
     }
@@ -267,6 +273,8 @@ public class GeneralModelServiceImpl implements GeneralModelService {
         } else if ("translate".equalsIgnoreCase(taskType)) {
             String lang = StringUtils.hasText(targetLang) ? targetLang : "zh";
             userMessage.put("content", "Translate the following text into " + lang + " while keeping EXACTLY the same format: preserve all line breaks, spacing, and bullet points ·/-/* in their original positions.\n" + text);
+        } else if ("evaluation".equalsIgnoreCase(taskType)) {
+            userMessage.put("content", "你是一个专业的对话质量评估专家。请根据提供的评估维度，对用户输入和模型回复的对话质量进行评估。你必须严格按照指定的评估维度进行打分，每个维度给出0-5分的评分，其中0分最差，5分最好。最终必须输出JSON格式的评分结果，格式为：[{\"dimensionId\": 维度ID, \"score\": 分数}, ...]。除了JSON结果外，不要输出任何其他内容。\n" + text);
         }
         messages.add(userMessage);
         payload.set("messages", messages);

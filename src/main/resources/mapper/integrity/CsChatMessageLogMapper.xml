@@ -312,6 +312,14 @@
         ) AS t
         ORDER BY period
     </select>
+
+    <!-- 根据消息ID查询聊天记录 -->
+    <select id="selectByMessageId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_chat_message_log
+        WHERE msg_id = #{messageId}
+        LIMIT 1
+    </select>
     
 </mapper>
 

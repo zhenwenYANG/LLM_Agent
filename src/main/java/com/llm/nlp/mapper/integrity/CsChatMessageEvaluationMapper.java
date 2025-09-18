@@ -24,6 +24,9 @@ public interface CsChatMessageEvaluationMapper {
     // 根据消息ID与队列查询是否已存在（避免重复加入）
     CsChatMessageEvaluation findByMsgAndQueue(@Param("messageId") String messageId,
                                               @Param("queueId") Long queueId);
+
+    // 查询待评估的模型评估记录（status=0且队列type=1）
+    List<CsChatMessageEvaluation> findPendingModelEvaluations();
 }
 
 
