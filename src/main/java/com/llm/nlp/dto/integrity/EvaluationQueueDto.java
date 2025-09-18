@@ -11,6 +11,7 @@ public class EvaluationQueueDto {
     private String name;
     private String description;
     private List<DimensionDto> dimensions;
+    private Integer type; // 0=人工, 1=模型
     private LocalDateTime createTime;
 
     // 队列关联的消息列表（分页接口需要）

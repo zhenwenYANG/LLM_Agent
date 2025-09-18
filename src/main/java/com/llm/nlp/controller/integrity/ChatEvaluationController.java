@@ -94,18 +94,20 @@ public class ChatEvaluationController {
 	}
 
 	@GetMapping("/queue/list")
-	public ApiResult<List<EvaluationQueueDto>> listQueues(@RequestParam(required = false) String name) {
-		return ApiResult.success(evaluationQueueService.listAll(name));
+	public ApiResult<List<EvaluationQueueDto>> listQueues(@RequestParam(required = false) String name,
+														   @RequestParam(required = false) Integer type) {
+		return ApiResult.success(evaluationQueueService.listAll(name, type));
 	}
 
 	// 分页列表（保留原有list接口）
 	@GetMapping("/queue/page")
 	public ApiResult<java.util.Map<String, Object>> pageQueues(
 			@RequestParam(required = false) String name,
+			@RequestParam(required = false) Integer type,
 			@RequestParam(defaultValue = "1") int page,
 			@RequestParam(defaultValue = "10") int size) {
-		List<EvaluationQueueDto> list = evaluationQueueService.page(name, page, size);
-		int total = evaluationQueueService.count(name);
+		List<EvaluationQueueDto> list = evaluationQueueService.page(name, type, page, size);
+		int total = evaluationQueueService.count(name, type);
 		java.util.Map<String, Object> res = new java.util.HashMap<>();
 		res.put("list", list);
 		res.put("total", total);

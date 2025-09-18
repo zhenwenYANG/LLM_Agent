@@ -48,6 +48,13 @@ public class CsEvaluationQueueServiceImpl implements CsEvaluationQueueService {
                 }
             }
         }
+        // 校验并设置type字段，默认为0（人工）
+        if (record.getType() == null) {
+            record.setType(0);
+        }
+        if (record.getType() != 0 && record.getType() != 1) {
+            return "type字段只能为0（人工）或1（模型）";
+        }
         record.setCreateTime(LocalDateTime.now());
         evaluationQueueMapper.insert(record);
         return null;
@@ -74,6 +81,10 @@ public class CsEvaluationQueueServiceImpl implements CsEvaluationQueueService {
                 }
             }
         }
+        // 校验type字段
+        if (record.getType() != null && record.getType() != 0 && record.getType() != 1) {
+            return "type字段只能为0（人工）或1（模型）";
+        }
         evaluationQueueMapper.update(record);
         return null;
     }
@@ -94,8 +105,8 @@ public class CsEvaluationQueueServiceImpl implements CsEvaluationQueueService {
     }
 
     @Override
-    public List<EvaluationQueueDto> listAll(String name) {
-        List<EvaluationQueueDto> list = evaluationQueueMapper.selectAllWithDimensions(name);
+    public List<EvaluationQueueDto> listAll(String name, Integer type) {
+        List<EvaluationQueueDto> list = evaluationQueueMapper.selectAllWithDimensions(name, type);
         for (EvaluationQueueDto dto : list) {
             assembleDimensions(dto);
         }
@@ -113,9 +124,9 @@ public class CsEvaluationQueueServiceImpl implements CsEvaluationQueueService {
     }
 
     @Override
-    public List<EvaluationQueueDto> page(String name, int page, int size) {
+    public List<EvaluationQueueDto> page(String name, Integer type, int page, int size) {
         int offset = (Math.max(page, 1) - 1) * Math.max(size, 1);
-        List<EvaluationQueueDto> list = evaluationQueueMapper.selectPage(name, offset, Math.max(size, 1));
+        List<EvaluationQueueDto> list = evaluationQueueMapper.selectPage(name, type, offset, Math.max(size, 1));
         for (EvaluationQueueDto dto : list) {
             assembleDimensions(dto);
 
@@ -126,8 +137,8 @@ public class CsEvaluationQueueServiceImpl implements CsEvaluationQueueService {
     }
 
     @Override
-    public int count(String name) {
-        return evaluationQueueMapper.countByName(name);
+    public int count(String name, Integer type) {
+        return evaluationQueueMapper.countByName(name, type);
     }
 
     private void assembleDimensions(EvaluationQueueDto dto) {

@@ -15,14 +15,14 @@ public interface CsEvaluationQueueService {
 
 	CsEvaluationQueue getById(Long id);
 
-	List<EvaluationQueueDto> listAll(String name);
+	List<EvaluationQueueDto> listAll(String name, Integer type);
 
 	EvaluationQueueDto getDetail(Long id);
 
 	// 分页
-	List<EvaluationQueueDto> page(String name, int page, int size);
+	List<EvaluationQueueDto> page(String name, Integer type, int page, int size);
 
-	int count(String name);
+	int count(String name, Integer type);
 }
 
 
