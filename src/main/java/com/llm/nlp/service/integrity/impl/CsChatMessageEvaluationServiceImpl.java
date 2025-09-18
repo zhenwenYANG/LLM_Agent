@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class CsChatMessageEvaluationServiceImpl implements CsChatMessageEvaluationService {
@@ -171,6 +172,49 @@ public class CsChatMessageEvaluationServiceImpl implements CsChatMessageEvaluati
             evaluationMapper.deleteById(id);
         }
         return res;
+    }
+
+    // ====== 统计方法实现 ======
+
+    @Override
+    public List<Map<String, Object>> getScoreStatistics(LocalDateTime start, LocalDateTime end, List<Long> dimensionIds, String evaluationType, List<String> modelIds) {
+        return evaluationMapper.getScoreStatistics(start, end, dimensionIds, evaluationType, modelIds);
+    }
+
+    @Override
+    public List<Map<String, Object>> getScoreRangeDistribution(LocalDateTime start, LocalDateTime end, List<Long> dimensionIds, String evaluationType, List<String> modelIds) {
+        return evaluationMapper.getScoreRangeDistribution(start, end, dimensionIds, evaluationType, modelIds);
+    }
+
+    @Override
+    public List<Map<String, Object>> getScoreTrend(LocalDateTime start, LocalDateTime end, List<Long> dimensionIds, String period, String evaluationType, List<String> modelIds) {
+        String fmt = resolveFmt(period);
+        return evaluationMapper.getScoreTrend(start, end, dimensionIds, fmt, evaluationType, modelIds);
+    }
+
+    @Override
+    public Map<String, Object> getEvaluationCounts(LocalDateTime start, LocalDateTime end, String evaluationType, List<String> modelIds) {
+        return evaluationMapper.getEvaluationCounts(start, end, evaluationType, modelIds);
+    }
+
+    @Override
+    public List<Map<String, Object>> getTestRawData(LocalDateTime start, LocalDateTime end) {
+        return evaluationMapper.getTestRawData(start, end);
+    }
+
+    /**
+     * 解析时间格式
+     */
+    private String resolveFmt(String period) {
+        String p = period == null ? "month" : period.trim().toLowerCase();
+        switch (p) {
+            case "day":
+                return "'%Y-%m-%d'";
+            case "month":
+                return "'%Y-%m'";
+            default:
+                throw new IllegalArgumentException("period 仅支持 month 或 day");
+        }
     }
 }
 

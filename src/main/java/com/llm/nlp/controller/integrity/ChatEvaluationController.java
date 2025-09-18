@@ -13,6 +13,12 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -298,5 +304,195 @@ public class ChatEvaluationController {
 	public ApiResult<List<MessageEvaluationDto>> listQueueMessages(@PathVariable Long queueId,
 																		 @RequestParam(required = false) Integer status) {
 		return ApiResult.success(messageEvaluationService.listByQueue(queueId, status));
+	}
+
+	// ====== 评估统计接口 ======
+
+	/**
+	 * 评分统计 - 按维度和评估类型统计评分分布
+	 */
+	@GetMapping("/stats/score-statistics")
+	public ApiResult<Map<String, Object>> getScoreStatistics(
+			@RequestParam String start,
+			@RequestParam String end,
+			@RequestParam(required = false) String dimensionIds,
+			@RequestParam(required = false) String evaluationType,
+			@RequestParam(required = false) String modelIds) {
+		try {
+			LocalDateTime s = parseDateTimeStart(start);
+			LocalDateTime e = parseDateTimeEndInclusive(end);
+			List<Long> dimIds = parseDimensionIds(dimensionIds);
+			List<String> mIds = parseModelIds(modelIds);
+			
+			// 获取评分统计
+			List<Map<String, Object>> statistics = messageEvaluationService.getScoreStatistics(s, e, dimIds, evaluationType, mIds);
+			
+			// 获取评估数量统计
+			Map<String, Object> counts = messageEvaluationService.getEvaluationCounts(s, e, evaluationType, mIds);
+			
+			Map<String, Object> result = new java.util.HashMap<>();
+			result.put("statistics", statistics);
+			result.put("counts", counts);
+			
+			return ApiResult.success(result);
+		} catch (IllegalArgumentException ex) {
+			return ApiResult.error(ex.getMessage());
+		}
+	}
+
+	/**
+	 * 评分区间分析 - 统计评分在不同区间的分布
+	 */
+	@GetMapping("/stats/score-range-distribution")
+	public ApiResult<List<Map<String, Object>>> getScoreRangeDistribution(
+			@RequestParam String start,
+			@RequestParam String end,
+			@RequestParam(required = false) String dimensionIds,
+			@RequestParam(required = false) String evaluationType,
+			@RequestParam(required = false) String modelIds) {
+		try {
+			LocalDateTime s = parseDateTimeStart(start);
+			LocalDateTime e = parseDateTimeEndInclusive(end);
+			List<Long> dimIds = parseDimensionIds(dimensionIds);
+			List<String> mIds = parseModelIds(modelIds);
+			
+			List<Map<String, Object>> distribution = messageEvaluationService.getScoreRangeDistribution(s, e, dimIds, evaluationType, mIds);
+			return ApiResult.success(distribution);
+		} catch (IllegalArgumentException ex) {
+			return ApiResult.error(ex.getMessage());
+		}
+	}
+
+	/**
+	 * 评分趋势 - 按时间展示评分变化趋势
+	 */
+	@GetMapping("/stats/score-trend")
+	public ApiResult<List<Map<String, Object>>> getScoreTrend(
+			@RequestParam String start,
+			@RequestParam String end,
+			@RequestParam(defaultValue = "month") String period,
+			@RequestParam(required = false) String dimensionIds,
+			@RequestParam(required = false) String evaluationType,
+			@RequestParam(required = false) String modelIds) {
+		try {
+			LocalDateTime s = parseDateTimeStart(start);
+			LocalDateTime e = parseDateTimeEndInclusive(end);
+			List<Long> dimIds = parseDimensionIds(dimensionIds);
+			List<String> mIds = parseModelIds(modelIds);
+			
+			List<Map<String, Object>> trend = messageEvaluationService.getScoreTrend(s, e, dimIds, period, evaluationType, mIds);
+			return ApiResult.success(trend);
+		} catch (IllegalArgumentException ex) {
+			return ApiResult.error(ex.getMessage());
+		}
+	}
+
+	// ====== 辅助方法 ======
+
+	/**
+	 * 解析开始时间
+	 */
+	private LocalDateTime parseDateTimeStart(String value) {
+		if (value == null || value.isEmpty()) {
+			throw new IllegalArgumentException("start/end 参数不能为空");
+		}
+		DateTimeFormatter[] fmts = new DateTimeFormatter[] {
+				DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
+				DateTimeFormatter.ISO_LOCAL_DATE_TIME
+		};
+		for (DateTimeFormatter f : fmts) {
+			try {
+				return LocalDateTime.parse(value, f);
+			} catch (DateTimeParseException ignore) { }
+		}
+		try {
+			LocalDate d = LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE);
+			return d.atStartOfDay();
+		} catch (DateTimeParseException e) {
+			throw new IllegalArgumentException("时间格式错误，支持：yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd'T'HH:mm:ss 或 yyyy-MM-dd");
+		}
+	}
+
+	/**
+	 * 解析结束时间（包含当天）
+	 */
+	private LocalDateTime parseDateTimeEndInclusive(String value) {
+		if (value == null || value.isEmpty()) {
+			throw new IllegalArgumentException("start/end 参数不能为空");
+		}
+		DateTimeFormatter[] fmts = new DateTimeFormatter[] {
+				DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
+				DateTimeFormatter.ISO_LOCAL_DATE_TIME
+		};
+		for (DateTimeFormatter f : fmts) {
+			try {
+				return LocalDateTime.parse(value, f);
+			} catch (DateTimeParseException ignore) { }
+		}
+		try {
+			LocalDate d = LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE);
+			return d.atTime(LocalTime.of(23, 59, 59));
+		} catch (DateTimeParseException e) {
+			throw new IllegalArgumentException("时间格式错误，支持：yyyy-MM-dd HH:mm:ss 或 yyyy-MM-dd'T'HH:mm:ss 或 yyyy-MM-dd");
+		}
+	}
+
+	/**
+	 * 解析维度ID列表
+	 */
+	private List<Long> parseDimensionIds(String dimensionIds) {
+		if (dimensionIds == null || dimensionIds.trim().isEmpty()) {
+			return null;
+		}
+		
+		List<Long> result = new ArrayList<>();
+		String[] ids = dimensionIds.split(",");
+		for (String id : ids) {
+			try {
+				result.add(Long.valueOf(id.trim()));
+			} catch (NumberFormatException e) {
+				throw new IllegalArgumentException("维度ID格式错误: " + id);
+			}
+		}
+		return result.isEmpty() ? null : result;
+	}
+
+	/**
+	 * 解析模型ID列表
+	 */
+	private List<String> parseModelIds(String modelIds) {
+		if (modelIds == null || modelIds.trim().isEmpty()) {
+			return null;
+		}
+		
+		List<String> result = new ArrayList<>();
+		String[] ids = modelIds.split(",");
+		for (String id : ids) {
+			String trimmed = id.trim();
+			if (!trimmed.isEmpty()) {
+				result.add(trimmed);
+			}
+		}
+		return result.isEmpty() ? null : result;
+	}
+
+	// ====== 测试接口 ======
+	
+	/**
+	 * 测试查询原始评估数据
+	 */
+	@GetMapping("/test/raw-data")
+	public ApiResult<List<Map<String, Object>>> testRawData(
+			@RequestParam String start,
+			@RequestParam String end) {
+		try {
+			LocalDateTime s = parseDateTimeStart(start);
+			LocalDateTime e = parseDateTimeEndInclusive(end);
+			
+			// 直接查询原始数据用于调试
+			return ApiResult.success(messageEvaluationService.getTestRawData(s, e));
+		} catch (Exception ex) {
+			return ApiResult.error(ex.getMessage());
+		}
 	}
 }

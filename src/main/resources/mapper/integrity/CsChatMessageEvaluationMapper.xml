@@ -82,6 +82,263 @@
         ORDER BY e.id ASC
     </select>
 
+    <!-- 统计评分分布（按维度和评估类型） -->
+    <select id="getScoreStatistics" resultType="java.util.LinkedHashMap">
+        SELECT 
+            d.name AS dimensionName,
+            d.id AS dimensionId,
+            scores.evaluationType,
+            COUNT(*) AS totalCount,
+            SUM(CASE WHEN scores.score >= 0 AND scores.score &lt; 1 THEN 1 ELSE 0 END) AS poorCount,
+            SUM(CASE WHEN scores.score >= 1 AND scores.score &lt; 2 THEN 1 ELSE 0 END) AS belowAvgCount,
+            SUM(CASE WHEN scores.score >= 2 AND scores.score &lt; 3 THEN 1 ELSE 0 END) AS avgCount,
+            SUM(CASE WHEN scores.score >= 3 AND scores.score &lt; 4 THEN 1 ELSE 0 END) AS goodCount,
+            SUM(CASE WHEN scores.score >= 4 AND scores.score &lt;= 5 THEN 1 ELSE 0 END) AS excellentCount,
+            ROUND(AVG(scores.score), 2) AS avgScore
+        FROM cs_evaluation_dimension d
+        INNER JOIN (
+            SELECT 
+                parsed.eval_id,
+                parsed.evaluationType,
+                CAST(JSON_UNQUOTE(JSON_EXTRACT(parsed.score_item, '$.dimensionId')) AS UNSIGNED) AS dimensionId,
+                CAST(JSON_UNQUOTE(JSON_EXTRACT(parsed.score_item, '$.score')) AS DECIMAL(5,2)) AS score,
+                parsed.message_id
+            FROM (
+                SELECT 
+                    e.id AS eval_id,
+                    CASE WHEN e.evaluator IS NULL OR e.evaluator = '' THEN '模型评估' ELSE '人工评估' END AS evaluationType,
+                    JSON_EXTRACT(e.score_json, CONCAT('$[', numbers.n, ']')) AS score_item,
+                    e.message_id
+                FROM cs_chat_message_evaluation e
+                CROSS JOIN (
+                    SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                ) numbers
+                LEFT JOIN cs_chat_message_log ml ON ml.msg_id = e.message_id
+                WHERE e.status = 1 
+                  AND e.score_json IS NOT NULL 
+                  AND e.score_json != ''
+                  AND e.evaluate_time BETWEEN #{start} AND #{end}
+                  AND JSON_EXTRACT(e.score_json, CONCAT('$[', numbers.n, ']')) IS NOT NULL
+                  <if test="evaluationType != null and evaluationType != ''">
+                      <if test="evaluationType == 'manual'">
+                          AND e.evaluator IS NOT NULL AND e.evaluator != ''
+                      </if>
+                      <if test="evaluationType == 'model'">
+                          AND (e.evaluator IS NULL OR e.evaluator = '')
+                      </if>
+                  </if>
+                  <if test="modelIds != null and modelIds.size() > 0">
+                      AND ml.model_id IN
+                      <foreach collection="modelIds" item="modelId" open="(" separator="," close=")">#{modelId}</foreach>
+                  </if>
+            ) parsed
+            WHERE parsed.score_item IS NOT NULL
+        ) scores ON scores.dimensionId = d.id
+        WHERE 1=1
+        <if test="dimensionIds != null and dimensionIds.size() > 0">
+            AND d.id IN
+            <foreach collection="dimensionIds" item="dimId" open="(" separator="," close=")">#{dimId}</foreach>
+        </if>
+        GROUP BY d.id, d.name, scores.evaluationType
+        ORDER BY d.id, scores.evaluationType
+    </select>
+
+    <!-- 统计评分区间分布 -->
+    <select id="getScoreRangeDistribution" resultType="java.util.LinkedHashMap">
+        SELECT 
+            ranges.scoreRange,
+            COALESCE(stats.count, 0) AS count,
+            ranges.evaluationType
+        FROM (
+            SELECT '0-1' AS scoreRange, '人工评估' AS evaluationType
+            UNION ALL SELECT '1-2', '人工评估'
+            UNION ALL SELECT '2-3', '人工评估'
+            UNION ALL SELECT '3-4', '人工评估'
+            UNION ALL SELECT '4-5', '人工评估'
+            UNION ALL SELECT '0-1', '模型评估'
+            UNION ALL SELECT '1-2', '模型评估'
+            UNION ALL SELECT '2-3', '模型评估'
+            UNION ALL SELECT '3-4', '模型评估'
+            UNION ALL SELECT '4-5', '模型评估'
+        ) ranges
+        LEFT JOIN (
+            SELECT 
+                CASE 
+                    WHEN scores.score >= 0 AND scores.score &lt; 1 THEN '0-1'
+                    WHEN scores.score >= 1 AND scores.score &lt; 2 THEN '1-2'
+                    WHEN scores.score >= 2 AND scores.score &lt; 3 THEN '2-3'
+                    WHEN scores.score >= 3 AND scores.score &lt; 4 THEN '3-4'
+                    WHEN scores.score >= 4 AND scores.score &lt;= 5 THEN '4-5'
+                END AS scoreRange,
+                COUNT(*) AS count,
+                scores.evaluationType
+            FROM (
+                SELECT 
+                    parsed.eval_id,
+                    parsed.evaluationType,
+                    CAST(JSON_UNQUOTE(JSON_EXTRACT(parsed.score_item, '$.dimensionId')) AS UNSIGNED) AS dimensionId,
+                    CAST(JSON_UNQUOTE(JSON_EXTRACT(parsed.score_item, '$.score')) AS DECIMAL(5,2)) AS score
+                FROM (
+                    SELECT 
+                        e.id AS eval_id,
+                        CASE WHEN e.evaluator IS NULL OR e.evaluator = '' THEN '模型评估' ELSE '人工评估' END AS evaluationType,
+                        JSON_EXTRACT(e.score_json, CONCAT('$[', numbers.n, ']')) AS score_item
+                    FROM cs_chat_message_evaluation e
+                    CROSS JOIN (
+                        SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                    ) numbers
+                    LEFT JOIN cs_chat_message_log ml ON ml.msg_id = e.message_id
+                    WHERE e.status = 1 
+                      AND e.score_json IS NOT NULL 
+                      AND e.score_json != ''
+                      AND e.evaluate_time BETWEEN #{start} AND #{end}
+                      AND JSON_EXTRACT(e.score_json, CONCAT('$[', numbers.n, ']')) IS NOT NULL
+                      <if test="evaluationType != null and evaluationType != ''">
+                          <if test="evaluationType == 'manual'">
+                              AND e.evaluator IS NOT NULL AND e.evaluator != ''
+                          </if>
+                          <if test="evaluationType == 'model'">
+                              AND (e.evaluator IS NULL OR e.evaluator = '')
+                          </if>
+                      </if>
+                      <if test="modelIds != null and modelIds.size() > 0">
+                          AND ml.model_id IN
+                          <foreach collection="modelIds" item="modelId" open="(" separator="," close=")">#{modelId}</foreach>
+                      </if>
+                ) parsed
+                WHERE parsed.score_item IS NOT NULL
+            ) scores
+            WHERE 1=1
+            <if test="dimensionIds != null and dimensionIds.size() > 0">
+                AND scores.dimensionId IN
+                <foreach collection="dimensionIds" item="dimId" open="(" separator="," close=")">#{dimId}</foreach>
+            </if>
+            GROUP BY scoreRange, evaluationType
+        ) stats ON ranges.scoreRange = stats.scoreRange AND ranges.evaluationType = stats.evaluationType
+        WHERE 1=1
+        <if test="evaluationType != null and evaluationType != ''">
+            <if test="evaluationType == 'manual'">
+                AND ranges.evaluationType = '人工评估'
+            </if>
+            <if test="evaluationType == 'model'">
+                AND ranges.evaluationType = '模型评估'
+            </if>
+        </if>
+        ORDER BY 
+            CASE ranges.scoreRange 
+                WHEN '0-1' THEN 1
+                WHEN '1-2' THEN 2
+                WHEN '2-3' THEN 3
+                WHEN '3-4' THEN 4
+                WHEN '4-5' THEN 5
+            END,
+            ranges.evaluationType
+    </select>
+
+    <!-- 统计评分趋势（按时间） -->
+    <select id="getScoreTrend" resultType="java.util.LinkedHashMap">
+        SELECT 
+            DATE_FORMAT(scores.evaluate_time, ${fmt}) AS period,
+            scores.evaluationType,
+            COUNT(*) AS totalCount,
+            ROUND(AVG(scores.score), 2) AS avgScore,
+            MIN(scores.score) AS minScore,
+            MAX(scores.score) AS maxScore
+        FROM (
+            SELECT 
+                parsed.eval_id,
+                parsed.evaluationType,
+                parsed.evaluate_time,
+                CAST(JSON_UNQUOTE(JSON_EXTRACT(parsed.score_item, '$.dimensionId')) AS UNSIGNED) AS dimensionId,
+                CAST(JSON_UNQUOTE(JSON_EXTRACT(parsed.score_item, '$.score')) AS DECIMAL(5,2)) AS score
+            FROM (
+                SELECT 
+                    e.id AS eval_id,
+                    CASE WHEN e.evaluator IS NULL OR e.evaluator = '' THEN '模型评估' ELSE '人工评估' END AS evaluationType,
+                    e.evaluate_time,
+                    JSON_EXTRACT(e.score_json, CONCAT('$[', numbers.n, ']')) AS score_item
+                FROM cs_chat_message_evaluation e
+                CROSS JOIN (
+                    SELECT 0 AS n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                ) numbers
+                LEFT JOIN cs_chat_message_log ml ON ml.msg_id = e.message_id
+                WHERE e.status = 1 
+                  AND e.score_json IS NOT NULL 
+                  AND e.score_json != ''
+                  AND e.evaluate_time BETWEEN #{start} AND #{end}
+                  AND JSON_EXTRACT(e.score_json, CONCAT('$[', numbers.n, ']')) IS NOT NULL
+                  <if test="evaluationType != null and evaluationType != ''">
+                      <if test="evaluationType == 'manual'">
+                          AND e.evaluator IS NOT NULL AND e.evaluator != ''
+                      </if>
+                      <if test="evaluationType == 'model'">
+                          AND (e.evaluator IS NULL OR e.evaluator = '')
+                      </if>
+                  </if>
+                  <if test="modelIds != null and modelIds.size() > 0">
+                      AND ml.model_id IN
+                      <foreach collection="modelIds" item="modelId" open="(" separator="," close=")">#{modelId}</foreach>
+                  </if>
+            ) parsed
+            WHERE parsed.score_item IS NOT NULL
+        ) scores
+        WHERE 1=1
+        <if test="dimensionIds != null and dimensionIds.size() > 0">
+            AND scores.dimensionId IN
+            <foreach collection="dimensionIds" item="dimId" open="(" separator="," close=")">#{dimId}</foreach>
+        </if>
+        GROUP BY DATE_FORMAT(scores.evaluate_time, ${fmt}), scores.evaluationType
+        ORDER BY period, scores.evaluationType
+    </select>
+
+    <!-- 统计人工和模型评估数量 -->
+    <select id="getEvaluationCounts" resultType="java.util.LinkedHashMap">
+        SELECT 
+            SUM(CASE WHEN e.evaluator IS NOT NULL AND e.evaluator != '' THEN 1 ELSE 0 END) AS manualCount,
+            SUM(CASE WHEN e.evaluator IS NULL OR e.evaluator = '' THEN 1 ELSE 0 END) AS modelCount,
+            COUNT(*) AS totalCount
+        FROM cs_chat_message_evaluation e
+        LEFT JOIN cs_chat_message_log ml ON ml.msg_id = e.message_id
+        WHERE e.status = 1 
+          AND e.score_json IS NOT NULL 
+          AND e.score_json != ''
+          AND e.evaluate_time BETWEEN #{start} AND #{end}
+        <if test="evaluationType != null and evaluationType != ''">
+            <if test="evaluationType == 'manual'">
+                AND e.evaluator IS NOT NULL AND e.evaluator != ''
+            </if>
+            <if test="evaluationType == 'model'">
+                AND (e.evaluator IS NULL OR e.evaluator = '')
+            </if>
+        </if>
+        <if test="modelIds != null and modelIds.size() > 0">
+            AND ml.model_id IN
+            <foreach collection="modelIds" item="modelId" open="(" separator="," close=")">#{modelId}</foreach>
+        </if>
+    </select>
+
+    <!-- 测试查询：获取原始评估数据 -->
+    <select id="getTestRawData" resultType="java.util.LinkedHashMap">
+        SELECT 
+            e.id,
+            e.message_id,
+            e.queue_id,
+            e.score_json,
+            e.evaluator,
+            e.evaluate_time,
+            q.name AS queueName,
+            q.type AS queueType,
+            q.dimension_ids AS dimensionIds
+        FROM cs_chat_message_evaluation e
+        LEFT JOIN cs_evaluation_queue q ON e.queue_id = q.id
+        WHERE e.status = 1 
+          AND e.score_json IS NOT NULL 
+          AND e.score_json != ''
+          AND e.evaluate_time BETWEEN #{start} AND #{end}
+        ORDER BY e.evaluate_time DESC
+        LIMIT 20
+    </select>
+
 </mapper>
 
 

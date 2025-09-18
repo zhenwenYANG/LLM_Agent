@@ -3,7 +3,9 @@ package com.llm.nlp.service.integrity;
 import com.llm.nlp.dto.integrity.MessageEvaluationDto;
 import com.llm.nlp.entity.integrity.CsChatMessageEvaluation;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 public interface CsChatMessageEvaluationService {
 
@@ -23,6 +25,23 @@ public interface CsChatMessageEvaluationService {
     List<MessageEvaluationDto> listByQueue(Long queueId, Integer status);
 
     CsChatMessageEvaluation getById(Long id);
+
+    // ====== 统计接口 ======
+    
+    // 获取评分统计（按维度和评估类型）
+    List<Map<String, Object>> getScoreStatistics(LocalDateTime start, LocalDateTime end, List<Long> dimensionIds, String evaluationType, List<String> modelIds);
+
+    // 获取评分区间分布
+    List<Map<String, Object>> getScoreRangeDistribution(LocalDateTime start, LocalDateTime end, List<Long> dimensionIds, String evaluationType, List<String> modelIds);
+
+    // 获取评分趋势（按时间）
+    List<Map<String, Object>> getScoreTrend(LocalDateTime start, LocalDateTime end, List<Long> dimensionIds, String period, String evaluationType, List<String> modelIds);
+
+    // 获取人工和模型评估数量
+    Map<String, Object> getEvaluationCounts(LocalDateTime start, LocalDateTime end, String evaluationType, List<String> modelIds);
+
+    // 测试方法：获取原始评估数据
+    List<Map<String, Object>> getTestRawData(LocalDateTime start, LocalDateTime end);
 }
 
 
