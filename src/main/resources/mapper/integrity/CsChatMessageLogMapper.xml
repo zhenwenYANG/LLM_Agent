@@ -193,7 +193,19 @@
 		<if test="start != null and end != null">
 			AND l.create_time BETWEEN #{start} AND #{end}
 		</if>
-		ORDER BY l.create_time DESC
+		ORDER BY
+		<choose>
+			<when test="sortBy1 != null and sortBy1 != ''">
+				l.${sortBy1}
+				<if test="sortBy2 != null and sortBy2 != ''">
+					, l.${sortBy2}
+				</if>
+				, l.create_time DESC
+			</when>
+			<otherwise>
+				l.create_time DESC
+			</otherwise>
+		</choose>
 		LIMIT #{offset}, #{limit}
 	</select>
 

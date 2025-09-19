@@ -37,7 +37,7 @@ public interface CsChatMessageLogService {
     List<Map<String, Object>> percentileDelayTrendByPeriod(List<String> modelIds, LocalDateTime start, LocalDateTime end, String fmt);
 
     // 分页查询会话日志（包含当前用户反馈）
-    List<CsChatMessageLog> page(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, String userId, int page, int size);
+    List<CsChatMessageLog> page(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, String userId, int page, int size, String sortBy1, String sortBy2);
 
     // 不分页查询：根据用户、主题、时间范围
     List<CsChatMessageLog> listByUserAndFilter(String chatTopic, LocalDateTime start, LocalDateTime end, String userId);

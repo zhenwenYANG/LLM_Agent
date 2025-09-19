@@ -335,11 +335,24 @@ public class CsChatMessageLogController {
             @RequestParam(required = false, name = "chatId") String chatId,
             @RequestParam(required = false, name = "userId") String userId,
             @RequestParam(required = false, name = "start") String start,
-            @RequestParam(required = false, name = "end") String end) {
+            @RequestParam(required = false, name = "end") String end,
+            @RequestParam(required = false, name = "sortBy1") String sortBy1,
+            @RequestParam(required = false, name = "sortBy2") String sortBy2) {
         try {
             LocalDateTime s = start == null || start.isEmpty() ? null : parseDateTimeStart(start);
             LocalDateTime e = end == null || end.isEmpty() ? null : parseDateTimeEndInclusive(end);
-            List<CsChatMessageLog> list = logService.page(chatTopic, chatId, s, e, userId, page, size);
+            
+            // 验证排序字段
+            String validatedSortBy1 = validateSortField(sortBy1);
+            String validatedSortBy2 = validateSortField(sortBy2);
+            
+            // 校验两个排序字段不能相同
+            if (validatedSortBy1 != null && validatedSortBy2 != null && 
+                validatedSortBy1.equals(validatedSortBy2)) {
+                return ApiResult.error("排序字段不能重复，请选择不同的排序字段");
+            }
+            
+            List<CsChatMessageLog> list = logService.page(chatTopic, chatId, s, e, userId, page, size, validatedSortBy1, validatedSortBy2);
             int total = logService.count(chatTopic, chatId, s, e, userId);
             Map<String, Object> result = new HashMap<>();
             result.put("list", list);
@@ -478,6 +491,31 @@ public class CsChatMessageLogController {
             }
         }
         return set.isEmpty() ? null : new java.util.ArrayList<>(set);
+    }
+
+    /**
+     * 验证排序字段，返回有效的数据库字段名
+     * 支持的排序字段：userId, agentId, modelId, chatTopic
+     */
+    private String validateSortField(String sortField) {
+        if (sortField == null || sortField.trim().isEmpty()) {
+            return null;
+        }
+        
+        String field = sortField.trim().toLowerCase();
+        switch (field) {
+            case "userId":
+                return "user_id";
+            case "agentId":
+            case "agent_id":
+                return "agent_id";
+            case "modelId":
+                return "model_id";
+            case "chatTopic":
+                return "chat_topic";
+            default:
+                return null; // 无效字段返回null，会使用默认时间排序
+        }
     }
 }
 

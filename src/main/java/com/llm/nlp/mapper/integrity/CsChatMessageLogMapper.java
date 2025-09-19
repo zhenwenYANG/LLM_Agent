@@ -79,7 +79,9 @@ public interface CsChatMessageLogMapper {
 										@Param("end") LocalDateTime end,
 										@Param("userId") String userId,
 										@Param("offset") int offset,
-										@Param("limit") int limit);
+										@Param("limit") int limit,
+										@Param("sortBy1") String sortBy1,
+										@Param("sortBy2") String sortBy2);
 
 	// 不分页查询：根据用户、主题、时间范围
 	List<CsChatMessageLog> selectListByUserAndFilter(@Param("chatTopic") String chatTopic,

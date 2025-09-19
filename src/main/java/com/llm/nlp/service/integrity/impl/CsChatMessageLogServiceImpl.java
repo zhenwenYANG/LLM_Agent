@@ -90,9 +90,9 @@ public class CsChatMessageLogServiceImpl implements CsChatMessageLogService {
     }
 	
 	@Override
-	public List<CsChatMessageLog> page(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, String userId, int page, int size) {
+	public List<CsChatMessageLog> page(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, String userId, int page, int size, String sortBy1, String sortBy2) {
 		int offset = (page - 1) * size;
-		return logMapper.selectByPage(chatTopic, chatId, start, end, userId, offset, size);
+		return logMapper.selectByPage(chatTopic, chatId, start, end, userId, offset, size, sortBy1, sortBy2);
 	}
 
 	@Override
