@@ -17,6 +17,8 @@ public class AgentDto {
     private String description;
     
     private String prompt;
+    
+    private Integer isVisible;  // 是否显示：0-显示，1-隐藏
 
     private List<GroupInfo> groups;
 

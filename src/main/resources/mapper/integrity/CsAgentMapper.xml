@@ -7,17 +7,18 @@
         <result column="image_url" property="imageUrl"/>
         <result column="description" property="description"/>
         <result column="prompt" property="prompt"/>
+        <result column="is_visible" property="isVisible"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, name, image_url, description, prompt, create_time, update_time
+        id, name, image_url, description, prompt, is_visible, create_time, update_time
     </sql>
 
     <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsAgent" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO cs_agent (name, image_url, description, prompt, create_time, update_time)
-        VALUES (#{name}, #{imageUrl}, #{description}, #{prompt}, #{createTime}, #{updateTime})
+        INSERT INTO cs_agent (name, image_url, description, prompt, is_visible, create_time, update_time)
+        VALUES (#{name}, #{imageUrl}, #{description}, #{prompt}, #{isVisible}, #{createTime}, #{updateTime})
     </insert>
 
     <update id="update" parameterType="com.llm.nlp.entity.integrity.CsAgent">
@@ -27,6 +28,7 @@
             <if test="imageUrl != null">image_url = #{imageUrl},</if>
             <if test="description != null">description = #{description},</if>
             <if test="prompt != null">prompt = #{prompt},</if>
+            <if test="isVisible != null">is_visible = #{isVisible},</if>
             update_time = #{updateTime}
         </set>
         WHERE id = #{id}

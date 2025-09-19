@@ -57,6 +57,10 @@ public class AgentServiceImpl implements AgentService {
 
         CsAgent agent = new CsAgent();
         BeanUtils.copyProperties(agentDto, agent);
+        // 如果前端没有传递isVisible，默认设置为显示(0)
+        if (agent.getIsVisible() == null) {
+            agent.setIsVisible(0);
+        }
         agent.setCreateTime(LocalDateTime.now());
         agent.setUpdateTime(LocalDateTime.now());
         return csAgentMapper.insert(agent) > 0 ? null : "创建失败";
@@ -196,6 +200,7 @@ public class AgentServiceImpl implements AgentService {
         dto.setDescription(agent.getDescription());
         dto.setPrompt(agent.getPrompt());
         dto.setImageUrl(agent.getImageUrl());
+        dto.setIsVisible(agent.getIsVisible());
 
         // 获取智能体绑定的分组信息
         List<Long> groupIds = agentGroupMapper.selectGroupIdsByAgentId(agent.getId());
