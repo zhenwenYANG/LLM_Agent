@@ -43,7 +43,7 @@ public interface CsChatMessageLogService {
     List<CsChatMessageLog> listByUserAndFilter(String chatTopic, LocalDateTime start, LocalDateTime end, String userId);
 
     // 统计满足条件的总数
-    int count(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end);
+    int count(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, String userId);
 }
 
 

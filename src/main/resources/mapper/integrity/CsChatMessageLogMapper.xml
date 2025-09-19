@@ -179,11 +179,11 @@
 		FROM cs_chat_message_log l
 		LEFT JOIN cs_chat_message_feedback fb 
 		  ON fb.msg_id = l.msg_id
-		  <if test="userId != null and userId != ''">
-		  AND fb.user_id = #{userId}
-		  </if>
 		LEFT JOIN cs_user u ON u.id = l.user_id
 		WHERE 1=1
+		<if test="userId != null and userId != ''">
+			AND l.user_id = #{userId}
+		</if>
 		<if test="chatTopic != null and chatTopic != ''">
 			AND l.chat_topic LIKE CONCAT('%', #{chatTopic}, '%')
 		</if>
@@ -229,6 +229,9 @@
 		SELECT COUNT(1)
 		FROM cs_chat_message_log
 		WHERE 1=1
+		<if test="userId != null and userId != ''">
+			AND user_id = #{userId}
+		</if>
 		<if test="chatTopic != null and chatTopic != ''">
 			AND chat_topic LIKE CONCAT('%', #{chatTopic}, '%')
 		</if>

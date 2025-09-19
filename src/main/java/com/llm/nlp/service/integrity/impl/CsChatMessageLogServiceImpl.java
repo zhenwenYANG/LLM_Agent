@@ -101,8 +101,8 @@ public class CsChatMessageLogServiceImpl implements CsChatMessageLogService {
 	}
 
 	@Override
-	public int count(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end) {
-		return logMapper.countByFilter(chatTopic, chatId, start, end);
+	public int count(String chatTopic, String chatId, LocalDateTime start, LocalDateTime end, String userId) {
+		return logMapper.countByFilter(chatTopic, chatId, start, end, userId);
 	}
 }
 

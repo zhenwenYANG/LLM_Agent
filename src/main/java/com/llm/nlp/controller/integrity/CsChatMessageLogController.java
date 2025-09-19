@@ -333,22 +333,14 @@ public class CsChatMessageLogController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false, name = "chatTopic") String chatTopic,
             @RequestParam(required = false, name = "chatId") String chatId,
+            @RequestParam(required = false, name = "userId") String userId,
             @RequestParam(required = false, name = "start") String start,
-            @RequestParam(required = false, name = "end") String end,
-            HttpServletRequest request) {
+            @RequestParam(required = false, name = "end") String end) {
         try {
             LocalDateTime s = start == null || start.isEmpty() ? null : parseDateTimeStart(start);
             LocalDateTime e = end == null || end.isEmpty() ? null : parseDateTimeEndInclusive(end);
-            String uidStr = null;
-            String authHeader = request.getHeader("Authorization");
-            if (authHeader != null && authHeader.startsWith("Bearer ")) {
-                String token = authHeader.substring(7);
-                Claims claims = jwtUtil.getClaimsFromToken(token);
-                Object uid = claims.get("userId");
-                if (uid != null) uidStr = String.valueOf(uid);
-            }
-            List<CsChatMessageLog> list = logService.page(chatTopic, chatId, s, e, uidStr, page, size);
-            int total = logService.count(chatTopic, chatId, s, e);
+            List<CsChatMessageLog> list = logService.page(chatTopic, chatId, s, e, userId, page, size);
+            int total = logService.count(chatTopic, chatId, s, e, userId);
             Map<String, Object> result = new HashMap<>();
             result.put("list", list);
             result.put("total", total);
