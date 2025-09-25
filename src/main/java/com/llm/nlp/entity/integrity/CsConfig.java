@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 public class CsConfig {
     private Long id;
     private String config;
+    private String intelligentRouting; // 智能路由JSON配置
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 } 

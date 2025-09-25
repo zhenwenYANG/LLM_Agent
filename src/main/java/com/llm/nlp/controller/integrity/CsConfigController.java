@@ -1,6 +1,7 @@
 package com.llm.nlp.controller.integrity;
 
 import com.llm.nlp.common.ApiResult;
+import com.llm.nlp.dto.integrity.CsConfigRequest;
 import com.llm.nlp.entity.integrity.CsConfig;
 import com.llm.nlp.service.integrity.CsConfigService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,8 +20,8 @@ public class CsConfigController {
     }
 
     @PutMapping
-    public ApiResult<CsConfig> updateConfig(@RequestBody String config) {
-        csConfigService.updateConfig(config);
+    public ApiResult<CsConfig> updateConfig(@RequestBody CsConfigRequest request) {
+        csConfigService.updateConfig(request.getConfig(), request.getIntelligentRouting());
         return ApiResult.success(csConfigService.getConfig());
     }
 } 

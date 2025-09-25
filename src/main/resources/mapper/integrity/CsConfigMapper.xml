@@ -4,22 +4,24 @@
     <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsConfig">
         <id column="id" property="id"/>
         <result column="config" property="config"/>
+        <result column="intelligent_routing" property="intelligentRouting"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, config, create_time, update_time
+        id, config, intelligent_routing, create_time, update_time
     </sql>
 
     <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsConfig" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO cs_config (config, create_time, update_time)
-        VALUES (#{config}, NOW(), NOW())
+        INSERT INTO cs_config (config, intelligent_routing, create_time, update_time)
+        VALUES (#{config}, #{intelligentRouting}, NOW(), NOW())
     </insert>
 
     <update id="update" parameterType="com.llm.nlp.entity.integrity.CsConfig">
         UPDATE cs_config
         SET config = #{config},
+            intelligent_routing = #{intelligentRouting},
             update_time = NOW()
         WHERE id = #{id}
     </update>

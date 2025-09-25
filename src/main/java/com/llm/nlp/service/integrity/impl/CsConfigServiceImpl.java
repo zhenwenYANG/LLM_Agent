@@ -21,13 +21,23 @@ public class CsConfigServiceImpl implements CsConfigService {
     @Override
     @Transactional
     public void updateConfig(String config) {
+        updateConfig(config, null);
+    }
+
+    @Override
+    @Transactional
+    public void updateConfig(String config, String intelligentRouting) {
         CsConfig csConfig = getConfig();
         if (csConfig == null) {
             csConfig = new CsConfig();
             csConfig.setConfig(config);
+            csConfig.setIntelligentRouting(intelligentRouting);
             csConfigMapper.insert(csConfig);
         } else {
             csConfig.setConfig(config);
+            if (intelligentRouting != null) {
+                csConfig.setIntelligentRouting(intelligentRouting);
+            }
             csConfigMapper.update(csConfig);
         }
     }
