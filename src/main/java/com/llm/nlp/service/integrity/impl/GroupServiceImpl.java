@@ -2,11 +2,15 @@ package com.llm.nlp.service.integrity.impl;
 
 import com.llm.nlp.dto.integrity.GroupDto;
 import com.llm.nlp.dto.integrity.GroupWithUsersDto;
+import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import com.llm.nlp.dto.integrity.UserWithGroupDto;
+import com.llm.nlp.entity.integrity.CsKnowledgeGroup;
 import com.llm.nlp.entity.integrity.Group;
 import com.llm.nlp.entity.integrity.UserGroup;
 import com.llm.nlp.mapper.integrity.AgentGroupMapper;
 import com.llm.nlp.mapper.integrity.CsAgentMapper;
+import com.llm.nlp.mapper.integrity.CsKnowledgeBaseMapper;
+import com.llm.nlp.mapper.integrity.CsKnowledgeGroupMapper;
 import com.llm.nlp.mapper.integrity.GroupMapper;
 import com.llm.nlp.mapper.integrity.UserGroupMapper;
 import com.llm.nlp.service.integrity.GroupService;
@@ -32,6 +36,12 @@ public class GroupServiceImpl implements GroupService {
 
     @Resource
     private CsAgentMapper csAgentMapper;
+
+    @Resource
+    private CsKnowledgeGroupMapper csKnowledgeGroupMapper;
+
+    @Resource
+    private CsKnowledgeBaseMapper csKnowledgeBaseMapper;
 
     @Override
     @Transactional
@@ -362,5 +372,94 @@ public class GroupServiceImpl implements GroupService {
         }
 
         return true;
+    }
+
+    /**
+     * 为分组绑定知识库
+     */
+    @Override
+    @Transactional
+    public boolean bindKnowledgesToGroup(Long groupId, List<Long> knowledgeIds, Integer bindType) {
+        if (groupId == null) {
+            throw new RuntimeException("分组ID不能为空");
+        }
+
+        // 校验分组
+        if (groupMapper.selectById(groupId) == null) {
+            throw new RuntimeException("分组不存在");
+        }
+
+        // 删除该分组下所有知识库绑定
+        csKnowledgeGroupMapper.deleteByGroupId(groupId);
+
+        List<Long> finalKnowledgeIds;
+        
+        // bindType = 0 表示不限，查出所有知识库进行绑定
+        if (bindType != null && bindType == 0) {
+            finalKnowledgeIds = csKnowledgeBaseMapper.selectAll(null, null)
+                    .stream()
+                    .map(kb -> kb.getId())
+                    .collect(java.util.stream.Collectors.toList());
+        } else {
+            // bindType = 1 或其他情况：按指定列表绑定
+            if (knowledgeIds == null || knowledgeIds.isEmpty()) {
+                return true; // 未提供 knowledgeIds，保持清空后状态
+            }
+            
+            // 校验知识库是否都存在
+            List<Long> existingKnowledgeIds = csKnowledgeBaseMapper.selectByIds(knowledgeIds)
+                    .stream()
+                    .map(kb -> kb.getId())
+                    .collect(java.util.stream.Collectors.toList());
+            
+            // 找出不存在的知识库ID
+            List<Long> nonExistentIds = knowledgeIds.stream()
+                    .filter(id -> !existingKnowledgeIds.contains(id))
+                    .collect(java.util.stream.Collectors.toList());
+            
+            if (!nonExistentIds.isEmpty()) {
+                throw new RuntimeException("以下知识库不存在: " + nonExistentIds);
+            }
+            
+            finalKnowledgeIds = knowledgeIds;
+        }
+
+        // 构造批量插入对象
+        List<CsKnowledgeGroup> list = finalKnowledgeIds.stream()
+                .distinct()
+                .map(kid -> {
+                    CsKnowledgeGroup kg = new CsKnowledgeGroup();
+                    kg.setKnowledgeId(kid);
+                    kg.setGroupId(groupId);
+                    kg.setCreateTime(java.time.LocalDateTime.now());
+                    return kg;
+                })
+                .collect(java.util.stream.Collectors.toList());
+
+        if (!list.isEmpty()) {
+            csKnowledgeGroupMapper.batchInsert(list);
+        }
+
+        return true;
+    }
+
+    /**
+     * 获取分组绑定的知识库列表
+     */
+    @Override
+    public List<KnowledgeBaseDto> getGroupKnowledges(Long groupId) {
+        if (groupId == null) {
+            throw new RuntimeException("分组ID不能为空");
+        }
+
+        // 先查询分组绑定的知识库ID列表
+        List<Long> knowledgeIds = csKnowledgeGroupMapper.selectKnowledgeIdsByGroupId(groupId);
+        
+        if (knowledgeIds == null || knowledgeIds.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+
+        // 根据ID列表查询知识库详细信息
+        return csKnowledgeBaseMapper.selectByIds(knowledgeIds);
     }
 } 

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsKnowledgeGroupMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsKnowledgeGroup">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="knowledge_id" property="knowledgeId" jdbcType="BIGINT"/>
+        <result column="group_id" property="groupId" jdbcType="BIGINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 插入分组知识库关系 -->
+    <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsKnowledgeGroup" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cs_knowledge_group (knowledge_id, group_id, create_time)
+        VALUES (#{knowledgeId}, #{groupId}, #{createTime})
+    </insert>
+
+    <!-- 批量插入分组知识库关系 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO cs_knowledge_group (knowledge_id, group_id, create_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.knowledgeId}, #{item.groupId}, #{item.createTime})
+        </foreach>
+    </insert>
+
+    <!-- 根据分组ID删除关系 -->
+    <delete id="deleteByGroupId" parameterType="java.lang.Long">
+        DELETE FROM cs_knowledge_group WHERE group_id = #{groupId}
+    </delete>
+
+    <!-- 根据知识库ID删除关系 -->
+    <delete id="deleteByKnowledgeId" parameterType="java.lang.Long">
+        DELETE FROM cs_knowledge_group WHERE knowledge_id = #{knowledgeId}
+    </delete>
+
+    <!-- 根据分组ID和知识库ID删除关系 -->
+    <delete id="deleteByGroupIdAndKnowledgeId">
+        DELETE FROM cs_knowledge_group WHERE group_id = #{groupId} AND knowledge_id = #{knowledgeId}
+    </delete>
+
+    <!-- 根据分组ID查询知识库ID列表 -->
+    <select id="selectKnowledgeIdsByGroupId" parameterType="java.lang.Long" resultType="java.lang.Long">
+        SELECT knowledge_id FROM cs_knowledge_group WHERE group_id = #{groupId}
+    </select>
+
+    <!-- 根据知识库ID查询分组ID列表 -->
+    <select id="selectGroupIdsByKnowledgeId" parameterType="java.lang.Long" resultType="java.lang.Long">
+        SELECT group_id FROM cs_knowledge_group WHERE knowledge_id = #{knowledgeId}
+    </select>
+
+    <!-- 查询所有关系 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT id, knowledge_id, group_id, create_time FROM cs_knowledge_group
+    </select>
+
+</mapper>

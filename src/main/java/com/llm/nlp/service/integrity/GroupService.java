@@ -2,6 +2,7 @@ package com.llm.nlp.service.integrity;
 
 import com.llm.nlp.dto.integrity.GroupDto;
 import com.llm.nlp.dto.integrity.GroupWithUsersDto;
+import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import com.llm.nlp.entity.integrity.Group;
 import java.util.List;
 
@@ -89,4 +90,19 @@ public interface GroupService {
      * @param status 绑定状态：0 不限（全部智能体），1 指定
      */
     boolean bindAgentsToGroup(Long groupId, List<Long> agentIds, Integer status);
+
+    /**
+     * 为分组绑定知识库
+     * @param groupId 分组ID
+     * @param knowledgeIds 知识库ID列表（当 bindType = 0 时可为空）
+     * @param bindType 绑定类型：0 不限（全部知识库），1 指定
+     */
+    boolean bindKnowledgesToGroup(Long groupId, List<Long> knowledgeIds, Integer bindType);
+
+    /**
+     * 获取分组绑定的知识库列表
+     * @param groupId 分组ID
+     * @return 知识库列表（包含完整信息）
+     */
+    List<KnowledgeBaseDto> getGroupKnowledges(Long groupId);
 } 

@@ -55,6 +55,9 @@ public class DeskController {
     private CsAgentModelConfigService csAgentModelConfigService;
 
     @Resource
+    private GroupService groupService;
+
+    @Resource
     private JwtUtil jwtUtil;
 
     /**
@@ -131,8 +134,16 @@ public class DeskController {
             CsMcpConfig mcpServers = csMcpConfigService.getConfig();
             deskData.setMcpServers(mcpServers);
 
-            // 5. 知识库列表（包含文件信息）
-            List<KnowledgeBaseDto> knowledgeBases = knowledgeBaseService.getKnowledgeBases(null, Long.parseLong(userId));
+            // 5. 知识库列表（根据用户所属分组获取绑定的知识库）
+            List<KnowledgeBaseDto> knowledgeBases = new ArrayList<>();
+            
+            // 查询用户所属的分组
+            Group userGroup = groupService.getGroupByUserId(Long.parseLong(userId));
+            if (userGroup != null) {
+                // 根据分组获取绑定的知识库
+                knowledgeBases = groupService.getGroupKnowledges(userGroup.getId());
+            }
+            
             List<DeskDataDto.KnowledgeBaseWithFilesDto> knowledgeBaseWithFilesList = new ArrayList<>();
 
             if (knowledgeBases != null && !knowledgeBases.isEmpty()) {

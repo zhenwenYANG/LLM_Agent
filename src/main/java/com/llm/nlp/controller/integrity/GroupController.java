@@ -1,8 +1,10 @@
 package com.llm.nlp.controller.integrity;
 
 import com.llm.nlp.common.ApiResult;
+import com.llm.nlp.dto.integrity.GroupBindKnowledgeDto;
 import com.llm.nlp.dto.integrity.GroupDto;
 import com.llm.nlp.dto.integrity.GroupWithUsersDto;
+import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import com.llm.nlp.entity.integrity.Group;
 import com.llm.nlp.service.integrity.GroupService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -171,6 +173,40 @@ public class GroupController {
         try {
             Group group = groupService.getGroupByUserId(userId);
             return group != null ? ApiResult.success(group) : ApiResult.success(null, "用户未绑定分组");
+        } catch (Exception e) {
+            return ApiResult.error("查询异常: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 为分组绑定知识库
+     */
+    @PostMapping("/{id}/knowledge")
+    public ApiResult<Boolean> bindKnowledgesToGroup(@PathVariable Long id, @RequestBody GroupBindKnowledgeDto bindDto) {
+        try {
+            if (bindDto == null) {
+                return ApiResult.error("请求参数不能为空");
+            }
+
+            if (bindDto.getBindType() == null) {
+                return ApiResult.error("绑定类型不能为空");
+            }
+
+            boolean result = groupService.bindKnowledgesToGroup(id, bindDto.getKnowledgeIds(), bindDto.getBindType());
+            return result ? ApiResult.success(true, "知识库绑定成功") : ApiResult.error("知识库绑定失败");
+        } catch (Exception e) {
+            return ApiResult.error("绑定异常: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 获取分组绑定的知识库列表
+     */
+    @GetMapping("/{id}/knowledge")
+    public ApiResult<List<KnowledgeBaseDto>> getGroupKnowledges(@PathVariable Long id) {
+        try {
+            List<KnowledgeBaseDto> knowledges = groupService.getGroupKnowledges(id);
+            return ApiResult.success(knowledges);
         } catch (Exception e) {
             return ApiResult.error("查询异常: " + e.getMessage());
         }
