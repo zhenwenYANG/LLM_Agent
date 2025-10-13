@@ -88,10 +88,7 @@
     FROM cs_knowledge_file
     WHERE create_time &gt;= #{thresholdTime}
       AND (
-        pdf_layout_path IS NULL OR pdf_layout_path = ''
-        OR content_block_path IS NULL OR content_block_path = ''
-        OR enhance_layout_path IS NULL OR enhance_layout_path = ''
-        OR content_list_path IS NULL OR content_list_path = ''
+         content_list_path IS NULL OR content_list_path = ''
         OR markdown_path IS NULL OR markdown_path = ''
       )
   </select>
@@ -102,10 +99,7 @@
     FROM cs_knowledge_file
     WHERE create_time &gt;= #{thresholdTime}
       AND (
-        pdf_layout_path IS NULL OR pdf_layout_path = ''
-        OR content_block_path IS NULL OR content_block_path = ''
-        OR enhance_layout_path IS NULL OR enhance_layout_path = ''
-        OR content_list_path IS NULL OR content_list_path = ''
+         content_list_path IS NULL OR content_list_path = ''
         OR markdown_path IS NULL OR markdown_path = ''
       )
     ORDER BY create_time ASC
