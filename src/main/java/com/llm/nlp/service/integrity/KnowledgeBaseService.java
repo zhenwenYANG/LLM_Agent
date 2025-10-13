@@ -30,6 +30,7 @@ public interface KnowledgeBaseService {
     /**
      * 查询知识库（可根据名称模糊搜索）
      * @param name 名称
+     * @param userId 用户ID
      * @return 列表
      */
     List<KnowledgeBaseDto> getKnowledgeBases(String name, Long userId);

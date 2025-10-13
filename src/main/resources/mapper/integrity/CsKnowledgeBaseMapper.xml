@@ -53,7 +53,7 @@
                 kb.name like concat('%', #{name}, '%')
             </if>
             <if test="userId != null">
-                and (kb.user_id = #{userId} or u.is_admin = 0)
+                and (kb.user_id = #{userId})
             </if>
         </where>
         order by kb.sort asc, kb.create_time desc

@@ -28,6 +28,9 @@ public class KnowledgeBaseController {
     @jakarta.annotation.Resource
     private com.llm.nlp.mapper.integrity.CsKnowledgeFileMapper knowledgeFileMapper;
 
+    @jakarta.annotation.Resource
+    private com.llm.nlp.service.integrity.UserService userService;
+
     public KnowledgeBaseController(KnowledgeBaseService knowledgeBaseService, KnowledgeFileService knowledgeFileService) {
         this.knowledgeBaseService = knowledgeBaseService;
         this.knowledgeFileService = knowledgeFileService;
@@ -40,7 +43,7 @@ public class KnowledgeBaseController {
     public ApiResult<List<KnowledgeBaseDto>> getKnowledgeBases(jakarta.servlet.http.HttpServletRequest request,
                                                                @RequestParam(value = "name", required = false) String name) {
         try {
-            // 解析当前登录用户ID
+            // 解析当前登录用户ID和管理员状态
             String token = request.getHeader("Authorization");
             Long userId = 0L;
             if (token != null && token.startsWith("Bearer ")) {
