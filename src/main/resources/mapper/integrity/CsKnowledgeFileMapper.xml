@@ -182,4 +182,19 @@
     ]]>
   </select>
 
+  <!-- 查询24小时内有GraphML路径的文件记录（用于Neo4j导入） -->
+  <select id="selectAllWithGraphmlPath" resultMap="BaseResultMap">
+    <![CDATA[
+    SELECT id, knowledge_base_id, file_name, file_path, file_size, create_time, 
+           miner_id, pdf_layout_path, content_block_path, enhance_layout_path,
+           content_list_path, markdown_path, graphml_path
+    FROM cs_knowledge_file
+    WHERE graphml_path IS NOT NULL 
+      AND graphml_path <> '' 
+      AND graphml_path LIKE 'http%'
+      AND create_time >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+    ORDER BY create_time DESC
+    ]]>
+  </select>
+
 </mapper>

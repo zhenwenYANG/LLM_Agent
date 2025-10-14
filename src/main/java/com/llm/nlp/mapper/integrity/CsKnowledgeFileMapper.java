@@ -66,4 +66,9 @@ public interface CsKnowledgeFileMapper {
      * 查询最近1小时内 graphml_path 不为空且不以 "http" 开头（表示存储的是 jobId）的首条记录
      */
     KbFileUserDto selectNeedDownloadGraph(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
+
+    /**
+     * 查询所有有GraphML路径的文件记录（用于Neo4j导入）
+     */
+    java.util.List<CsKnowledgeFile> selectAllWithGraphmlPath();
 }
