@@ -267,4 +267,71 @@ public class KnowledgeGraphController {
             return ApiResult.error("智能问答失败: " + e.getMessage());
         }
     }
+
+    // ========================= 基于Neo4j GDS的语义搜索接口 =========================
+
+    /**
+     * 一体化语义搜索接口 - 自动处理投影创建、搜索、关联节点查询和清理
+     * 
+     * @param queryText 查询文本
+     * @param knowledgeBaseId 知识库ID（可选；为空表示查询所有知识库下的文件）
+     * @param limit 返回结果数量限制（默认5，最大20）
+     * @param threshold 相似度阈值（默认0.5，范围0-1）
+     * @param dimension 嵌入向量维度（默认128，范围32-512）
+     * @param parentCount 父节点数量（默认3）
+     * @param childCount 子节点数量（默认3）
+     * @param siblingCount 兄弟节点数量（默认3）
+     * @return 语义搜索结果包含匹配节点及其关联节点
+     */
+    @GetMapping("/semantic-search")
+    public ApiResult<Map<String, Object>> semanticSearch(
+            @RequestParam String queryText,
+            @RequestParam(required = false) Long knowledgeBaseId,
+            @RequestParam(defaultValue = "5") int limit,
+            @RequestParam(defaultValue = "0.5") double threshold,
+            @RequestParam(defaultValue = "128") int dimension,
+            @RequestParam(defaultValue = "3") int parentCount,
+            @RequestParam(defaultValue = "3") int childCount,
+            @RequestParam(defaultValue = "3") int siblingCount) {
+        
+        try {
+            // 参数验证
+            if (queryText == null || queryText.trim().isEmpty()) {
+                return ApiResult.error("查询文本不能为空");
+            }
+            
+            // 限制参数范围
+            limit = Math.max(1, Math.min(limit, 20));
+            threshold = Math.max(0.0, Math.min(threshold, 1.0));
+            dimension = Math.max(32, Math.min(dimension, 128));
+            parentCount = Math.max(0, Math.min(parentCount, 10));
+            childCount = Math.max(0, Math.min(childCount, 10));
+            siblingCount = Math.max(0, Math.min(siblingCount, 10));
+            
+            // 如果传入knowledgeBaseId，则查询该知识库下所有文件对应的 minerId；否则查询全库
+            List<String> minerIds = null;
+            if (knowledgeBaseId != null) {
+                List<CsKnowledgeFile> files = knowledgeFileMapper.selectByKnowledgeBaseId(knowledgeBaseId);
+                minerIds = files.stream()
+                    .map(CsKnowledgeFile::getMinerId)
+                    .filter(minerId -> minerId != null && !minerId.isBlank())
+                    .distinct()
+                    .toList();
+
+                if (minerIds.isEmpty()) {
+                    return ApiResult.error("该知识库下暂无有效图谱数据");
+                }
+            }
+            
+            Map<String, Object> result = searchService.oneStepSemanticSearchWithRelations(
+                queryText, minerIds, limit, threshold, dimension, parentCount, childCount, siblingCount);
+            
+            return ApiResult.success(result);
+            
+        } catch (Exception e) {
+            log.error("一体化语义搜索失败: queryText={}, knowledgeBaseId={}, error={}", 
+                    queryText, knowledgeBaseId, e.getMessage(), e);
+            return ApiResult.error("一体化语义搜索失败: " + e.getMessage());
+        }
+    }
 }
