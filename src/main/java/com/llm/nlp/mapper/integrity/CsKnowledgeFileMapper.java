@@ -43,6 +43,11 @@ public interface CsKnowledgeFileMapper {
     java.util.List<CsKnowledgeFile> selectPendingWithin24h(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
 
     /**
+     * 根据ID列表批量查询文件信息
+     */
+    java.util.List<CsKnowledgeFile> selectByIds(@Param("ids") java.util.List<Long> ids);
+
+    /**
      * 查询 markdown_path 不为空且 graphml_path 为空的记录，并关联知识库拿到 user_id。
      */
     KbFileUserDto selectNeedGraphByMarkdown(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);

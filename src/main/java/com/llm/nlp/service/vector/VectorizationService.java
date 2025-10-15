@@ -1,5 +1,6 @@
 package com.llm.nlp.service.vector;
 
+import com.llm.nlp.dto.vector.SearchResultWithFileName;
 import com.llm.nlp.entity.integrity.CsKnowledgeFile;
 import com.llm.nlp.mapper.integrity.CsKnowledgeFileMapper;
 import com.llm.nlp.repository.vector.VectorChunkRepository;
@@ -12,8 +13,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class VectorizationService {
@@ -99,6 +100,56 @@ public class VectorizationService {
         float[] q = embeddingClient.embed(query);
         List<VectorChunkRepository.SearchResult> initial = vectorChunkRepository.searchTopKByFileId(knowledgeFileId, q, topK);
         return rerank(query, initial);
+    }
+
+    /**
+     * 搜索向量并返回包含文件名的结果
+     */
+    public List<SearchResultWithFileName> searchWithFileName(long knowledgeBaseId, String query, int topK) {
+        List<VectorChunkRepository.SearchResult> searchResults = search(knowledgeBaseId, query, topK);
+        return convertToSearchResultWithFileName(searchResults);
+    }
+
+    /**
+     * 根据文件ID搜索向量并返回包含文件名的结果
+     */
+    public List<SearchResultWithFileName> searchByFileIdWithFileName(long knowledgeFileId, String query, int topK) {
+        List<VectorChunkRepository.SearchResult> searchResults = searchByFileId(knowledgeFileId, query, topK);
+        return convertToSearchResultWithFileName(searchResults);
+    }
+
+    /**
+     * 将搜索结果转换为包含文件名的结果
+     */
+    private List<SearchResultWithFileName> convertToSearchResultWithFileName(List<VectorChunkRepository.SearchResult> searchResults) {
+        if (searchResults.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        // 提取所有不重复的文件ID
+        Set<Long> fileIds = searchResults.stream()
+                .map(VectorChunkRepository.SearchResult::knowledgeFileId)
+                .collect(Collectors.toSet());
+
+        // 批量查询文件信息
+        List<CsKnowledgeFile> files = csKnowledgeFileMapper.selectByIds(new ArrayList<>(fileIds));
+        
+        // 建立fileId到fileName的映射
+        Map<Long, String> fileNameMap = files.stream()
+                .collect(Collectors.toMap(CsKnowledgeFile::getId, CsKnowledgeFile::getFileName));
+
+        // 转换搜索结果
+        return searchResults.stream()
+                .map(result -> new SearchResultWithFileName(
+                        result.id(),
+                        result.knowledgeFileId(),
+                        fileNameMap.getOrDefault(result.knowledgeFileId(), "未知文件"),
+                        result.chunkIndex(),
+                        result.contentText(),
+                        result.distance(),
+                        result.rerankScore()
+                ))
+                .collect(Collectors.toList());
     }
 
     private List<VectorChunkRepository.SearchResult> rerank(String query, List<VectorChunkRepository.SearchResult> initial) {

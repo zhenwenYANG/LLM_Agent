@@ -1,5 +1,6 @@
 package com.llm.nlp.controller.integrity;
 
+import com.llm.nlp.dto.vector.SearchResultWithFileName;
 import com.llm.nlp.repository.vector.VectorChunkRepository;
 import com.llm.nlp.service.vector.VectorizationService;
 import org.springframework.web.bind.annotation.*;
@@ -24,16 +25,16 @@ public class VectorController {
 
 
 	@GetMapping("/search")
-	public List<VectorChunkRepository.SearchResult> search(@RequestParam(value = "kbId", required = false) Long kbId,
-	                                                      @RequestParam(value = "fileId", required = false) Long fileId,
-	                                                      @RequestParam("content") String content,
-	                                                      @RequestParam(value = "k", defaultValue = "10") Integer k) {
+	public List<SearchResultWithFileName> search(@RequestParam(value = "kbId", required = false) Long kbId,
+	                                            @RequestParam(value = "fileId", required = false) Long fileId,
+	                                            @RequestParam("content") String content,
+	                                            @RequestParam(value = "k", defaultValue = "10") Integer k) {
 		if (fileId != null) {
-			return vectorizationService.searchByFileId(fileId, content, k);
+			return vectorizationService.searchByFileIdWithFileName(fileId, content, k);
 		}
 		if (kbId == null) {
 			throw new IllegalArgumentException("kbId or fileId must be provided");
 		}
-		return vectorizationService.search(kbId, content, k);
+		return vectorizationService.searchWithFileName(kbId, content, k);
 	}
 }
