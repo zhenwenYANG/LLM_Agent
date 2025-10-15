@@ -447,7 +447,8 @@ public class KnowledgeGraphSearchService {
                 return searchNodesWithRelationsKeywordFallback(queryText, minerIds, parentCount, childCount, siblingCount, limit);
             }
             
-            // 1.1 优先走“文本嵌入”语义搜索（真正的语义检索，不做任何写死关键词规则）
+            // 1.1 优先走“文本嵌入”语义搜索：
+            // 始终对缺失向量的节点做一次懒向量化（仅首次生成，写入 n.textEmbedding），后续直接复用。
             ensureNodeTextEmbeddings(session, minerIds, embeddingDimension, 1000);
             
             StringBuilder directQuery = new StringBuilder();
@@ -938,6 +939,18 @@ public class KnowledgeGraphSearchService {
      */
     private void ensureNodeTextEmbeddings(Session session, List<String> minerIds, int dimension, int maxNodes) {
         try {
+            // 统计已有向量的节点数量
+            StringBuilder countQuery = new StringBuilder();
+            countQuery.append("MATCH (n) WHERE n.graph_source IS NOT NULL ");
+            if (minerIds != null && !minerIds.isEmpty()) {
+                countQuery.append("AND n.graph_source IN $minerIds ");
+            }
+            countQuery.append("AND n.textEmbedding IS NOT NULL RETURN count(n) as cnt");
+            Map<String, Object> countParams = new HashMap<>();
+            if (minerIds != null && !minerIds.isEmpty()) countParams.put("minerIds", minerIds);
+            int existingCount = session.run(countQuery.toString(), countParams)
+                .single().get("cnt").asInt(0);
+
             StringBuilder findQuery = new StringBuilder();
             findQuery.append("MATCH (n) WHERE n.graph_source IS NOT NULL ");
             if (minerIds != null && !minerIds.isEmpty()) {
@@ -956,6 +969,7 @@ public class KnowledgeGraphSearchService {
             Result toEmbed = session.run(findQuery.toString(), params);
             List<Record> records = toEmbed.list();
             if (records.isEmpty()) {
+                log.info("节点懒向量化：已存在向量的节点数={}，无需新增", existingCount);
                 return;
             }
 
@@ -976,6 +990,7 @@ public class KnowledgeGraphSearchService {
                     "embedding", emb
                 ));
             }
+            log.info("节点懒向量化完成：已有={}，本次新增={} (最多处理={})", existingCount, records.size(), maxNodes);
         } catch (Exception e) {
             log.warn("ensureNodeTextEmbeddings 出错: {}", e.getMessage());
         }
