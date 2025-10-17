@@ -208,12 +208,32 @@ public class KnowledgeGraphController {
             Map<String, Object> result = importScheduler.manualImport(minerId);
             
             if ((Boolean) result.get("success")) {
+                // 导入成功后，同步预计算文本向量，加速后续检索
+                Map<String, Object> embeddingStats = searchService.precomputeTextEmbeddingsForMiner(minerId);
+                // 标记 Neo4j 上传状态为 SUCCESS
+                try {
+                    knowledgeFileMapper.updateNeo4jStatusById(fileId, 1);
+                } catch (Exception ignore) {
+                    log.warn("更新Neo4j状态为SUCCESS失败: fileId={}", fileId);
+                }
                 return ApiResult.success(result);
             } else {
+                // 标记 Neo4j 上传状态为 FAIL
+                try {
+                    knowledgeFileMapper.updateNeo4jStatusById(fileId, 2);
+                } catch (Exception ignore) {
+                    log.warn("更新Neo4j状态为FAIL失败: fileId={}", fileId);
+                }
                 return ApiResult.error(result.get("error").toString());
             }
             
         } catch (Exception e) {
+            // 标记 Neo4j 上传状态为 FAIL（异常）
+            try {
+                knowledgeFileMapper.updateNeo4jStatusById(fileId, 2);
+            } catch (Exception ignore) {
+                log.warn("异常时更新Neo4j状态为FAIL失败: fileId={}", fileId);
+            }
             log.error("手动导入GraphML失败: fileId={}, error={}", fileId, e.getMessage(), e);
             return ApiResult.error("导入失败: " + e.getMessage());
         }

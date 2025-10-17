@@ -76,4 +76,7 @@ public interface CsKnowledgeFileMapper {
      * 查询所有有GraphML路径的文件记录（用于Neo4j导入）
      */
     java.util.List<CsKnowledgeFile> selectAllWithGraphmlPath();
+
+    /** 更新 Neo4j 上传状态：0待入库 1成功 2失败 */
+    int updateNeo4jStatusById(@Param("id") Long id, @Param("neo4jStatus") Integer neo4jStatus);
 }

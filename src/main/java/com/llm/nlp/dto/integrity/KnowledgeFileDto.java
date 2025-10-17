@@ -23,4 +23,7 @@ public class KnowledgeFileDto {
      * 解析状态：成功、失败、识别中
      */
     private Integer status;
+
+    /** Neo4j 上传状态：0待入库 1成功 2失败 */
+    private Integer neo4jStatus;
 } 

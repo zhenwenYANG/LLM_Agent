@@ -16,18 +16,19 @@
         <result column="content_list_path" property="contentListPath"/>
         <result column="markdown_path" property="markdownPath"/>
         <result column="graphml_path" property="graphmlPath"/>
+        <result column="neo4j_status" property="neo4jStatus"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, knowledge_base_id, file_name, file_path, file_size, create_time, miner_id, pdf_layout_path, content_block_path, enhance_layout_path, content_list_path, markdown_path, graphml_path
+        id, knowledge_base_id, file_name, file_path, file_size, create_time, miner_id, pdf_layout_path, content_block_path, enhance_layout_path, content_list_path, markdown_path, graphml_path, neo4j_status
     </sql>
 
     <!-- 插入 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO cs_knowledge_file (knowledge_base_id, file_name, file_path, file_size, create_time,
-            miner_id, pdf_layout_path, content_block_path, enhance_layout_path, content_list_path, markdown_path, graphml_path)
+            miner_id, pdf_layout_path, content_block_path, enhance_layout_path, content_list_path, markdown_path, graphml_path, neo4j_status)
         VALUES (#{knowledgeBaseId}, #{fileName}, #{filePath}, #{fileSize}, #{createTime},
-            #{minerId}, #{pdfLayoutPath}, #{contentBlockPath}, #{enhanceLayoutPath}, #{contentListPath}, #{markdownPath}, #{graphmlPath})
+            #{minerId}, #{pdfLayoutPath}, #{contentBlockPath}, #{enhanceLayoutPath}, #{contentListPath}, #{markdownPath}, #{graphmlPath}, #{neo4jStatus})
     </insert>
 
     <!-- 根据主键查询 -->
@@ -82,6 +83,12 @@
     WHERE id = #{id}
   </update>
 
+  <update id="updateNeo4jStatusById">
+    UPDATE cs_knowledge_file
+    SET neo4j_status = #{neo4jStatus}
+    WHERE id = #{id}
+  </update>
+
   <!-- 统计1小时内仍未填充第三方结果路径的记录数（认为处于处理中） -->
   <select id="countInFlightWithin1h" resultType="int">
     SELECT COUNT(1)
@@ -122,6 +129,7 @@
            f.knowledge_base_id AS knowledgeBaseId,
            f.markdown_path AS markdownPath,
            f.graphml_path AS graphmlPath,
+           f.neo4j_status AS neo4jStatus,
            k.user_id AS userId
     FROM cs_knowledge_file f
     JOIN cs_knowledge k ON k.id = f.knowledge_base_id
@@ -149,7 +157,7 @@
   <select id="selectAllWithMarkdown" resultMap="BaseResultMap">
     <![CDATA[
     SELECT id, knowledge_base_id, file_name, file_path, file_size, create_time, miner_id, 
-           pdf_layout_path, content_block_path, enhance_layout_path, content_list_path, markdown_path, graphml_path
+           pdf_layout_path, content_block_path, enhance_layout_path, content_list_path, markdown_path, graphml_path, neo4j_status
     FROM cs_knowledge_file
     WHERE markdown_path IS NOT NULL AND markdown_path <> ''
     ORDER BY create_time DESC
@@ -164,6 +172,7 @@
            f.content_list_path AS contentListPath,
            f.markdown_path AS markdownPath,
            f.graphml_path AS graphmlPath,
+           f.neo4j_status AS neo4jStatus,
            k.user_id AS userId
     FROM cs_knowledge_file f
     JOIN cs_knowledge k ON k.id = f.knowledge_base_id
@@ -183,6 +192,7 @@
     SELECT f.id AS fileId,
            f.knowledge_base_id AS knowledgeBaseId,
            f.graphml_path AS graphmlPath,
+           f.neo4j_status AS neo4jStatus,
            k.user_id AS userId
     FROM cs_knowledge_file f
     JOIN cs_knowledge k ON k.id = f.knowledge_base_id
@@ -197,7 +207,7 @@
     <![CDATA[
     SELECT id, knowledge_base_id, file_name, file_path, file_size, create_time, 
            miner_id, pdf_layout_path, content_block_path, enhance_layout_path,
-           content_list_path, markdown_path, graphml_path
+           content_list_path, markdown_path, graphml_path, neo4j_status
     FROM cs_knowledge_file
     WHERE graphml_path IS NOT NULL 
       AND graphml_path <> '' 

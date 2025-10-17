@@ -15,6 +15,8 @@ public class KbFileUserDto {
     /** content_list_path column */
     private String contentListPath;
     private Long userId;
+    /** Neo4j 上传状态：0待入库 1成功 2失败 */
+    private Integer neo4jStatus;
 }
 
 

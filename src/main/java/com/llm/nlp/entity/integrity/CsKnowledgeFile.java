@@ -31,4 +31,6 @@ public class CsKnowledgeFile {
     private String markdownPath;
     /** GraphML 路径（预留） */
     private String graphmlPath;
+    /** Neo4j 上传状态：0待入库 1成功 2失败 */
+    private Integer neo4jStatus;
 } 
