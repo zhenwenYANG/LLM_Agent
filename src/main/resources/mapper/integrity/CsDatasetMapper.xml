@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsDatasetMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsDataset">
+        <id column="id" property="id"/>
+        <result column="dataset_id" property="datasetId"/>
+        <result column="project_id" property="projectId"/>
+        <result column="knowledge_base_id" property="knowledgeBaseId"/>
+        <result column="file_id" property="fileId"/>
+        <result column="question" property="question"/>
+        <result column="answer" property="answer"/>
+        <result column="cot" property="cot"/>
+        <result column="question_label" property="questionLabel"/>
+        <result column="chunk_name" property="chunkName"/>
+        <result column="chunk_content" property="chunkContent"/>
+        <result column="model" property="model"/>
+        <result column="confirmed" property="confirmed"/>
+        <result column="score" property="score"/>
+        <result column="tags" property="tags"/>
+        <result column="note" property="note"/>
+        <result column="other_json" property="otherJson"/>
+        <result column="entities_json" property="entitiesJson"/>
+        <result column="relations_json" property="relationsJson"/>
+        <result column="graph_type" property="graphType"/>
+        <result column="generation_session_id" property="generationSessionId"/>
+        <result column="keywords_json" property="keywordsJson"/>
+        <result column="type" property="type"/>
+        <result column="source" property="source"/>
+        <result column="difficulty" property="difficulty"/>
+        <result column="create_at" property="createAt"/>
+        <result column="update_at" property="updateAt"/>
+        <result column="raw_json" property="rawJson"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, dataset_id, project_id, knowledge_base_id, file_id,
+        question, answer, cot, question_label, chunk_name, chunk_content, model,
+        confirmed, score, tags, note, other_json, entities_json, relations_json,
+        graph_type, generation_session_id, keywords_json, type, source, difficulty,
+        create_at, update_at, raw_json
+    </sql>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsDataset" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cs_dataset (
+            dataset_id, project_id, knowledge_base_id, file_id,
+            question, answer, cot, question_label, chunk_name, chunk_content, model,
+            confirmed, score, tags, note, other_json, entities_json, relations_json,
+            graph_type, generation_session_id, keywords_json, type, source, difficulty,
+            create_at, update_at, raw_json
+        ) VALUES (
+            #{datasetId}, #{projectId}, #{knowledgeBaseId}, #{fileId},
+            #{question}, #{answer}, #{cot}, #{questionLabel}, #{chunkName}, #{chunkContent}, #{model},
+            #{confirmed}, #{score}, #{tags}, #{note}, #{otherJson}, #{entitiesJson}, #{relationsJson},
+            #{graphType}, #{generationSessionId}, #{keywordsJson}, #{type}, #{source}, #{difficulty},
+            #{createAt}, #{updateAt}, #{rawJson}
+        )
+    </insert>
+
+    <insert id="upsert" parameterType="com.llm.nlp.entity.integrity.CsDataset" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cs_dataset (
+            dataset_id, project_id, knowledge_base_id, file_id,
+            question, answer, cot, question_label, chunk_name, chunk_content, model,
+            confirmed, score, tags, note, other_json, entities_json, relations_json,
+            graph_type, generation_session_id, keywords_json, type, source, difficulty,
+            create_at, update_at, raw_json
+        ) VALUES (
+            #{datasetId}, #{projectId}, #{knowledgeBaseId}, #{fileId},
+            #{question}, #{answer}, #{cot}, #{questionLabel}, #{chunkName}, #{chunkContent}, #{model},
+            #{confirmed}, #{score}, #{tags}, #{note}, #{otherJson}, #{entitiesJson}, #{relationsJson},
+            #{graphType}, #{generationSessionId}, #{keywordsJson}, #{type}, #{source}, #{difficulty},
+            #{createAt}, #{updateAt}, #{rawJson}
+        )
+        ON DUPLICATE KEY UPDATE
+            project_id = VALUES(project_id),
+            question = VALUES(question),
+            answer = VALUES(answer),
+            cot = VALUES(cot),
+            question_label = VALUES(question_label),
+            chunk_name = VALUES(chunk_name),
+            chunk_content = VALUES(chunk_content),
+            model = VALUES(model),
+            confirmed = VALUES(confirmed),
+            score = VALUES(score),
+            tags = VALUES(tags),
+            note = VALUES(note),
+            other_json = VALUES(other_json),
+            entities_json = VALUES(entities_json),
+            relations_json = VALUES(relations_json),
+            graph_type = VALUES(graph_type),
+            generation_session_id = VALUES(generation_session_id),
+            keywords_json = VALUES(keywords_json),
+            type = VALUES(type),
+            source = VALUES(source),
+            difficulty = VALUES(difficulty),
+            create_at = VALUES(create_at),
+            update_at = VALUES(update_at),
+            raw_json = VALUES(raw_json)
+    </insert>
+
+    <select id="selectByComposite" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_dataset
+        WHERE knowledge_base_id = #{knowledgeBaseId}
+          AND file_id = #{fileId}
+          AND dataset_id = #{datasetId}
+        LIMIT 1
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_dataset
+        WHERE knowledge_base_id = #{knowledgeBaseId}
+          AND file_id = #{fileId}
+        ORDER BY update_at DESC
+        <if test="offset != null and limit != null">
+            LIMIT #{offset}, #{limit}
+        </if>
+    </select>
+
+    <select id="count" resultType="int">
+        SELECT COUNT(1)
+        FROM cs_dataset
+        WHERE knowledge_base_id = #{knowledgeBaseId}
+          AND file_id = #{fileId}
+    </select>
+
+</mapper>
+
+
