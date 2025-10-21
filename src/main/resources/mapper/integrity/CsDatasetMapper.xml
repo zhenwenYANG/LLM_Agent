@@ -98,6 +98,13 @@
             raw_json = VALUES(raw_json)
     </insert>
 
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_dataset
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
     <select id="selectByComposite" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM cs_dataset
@@ -124,6 +131,26 @@
         WHERE knowledge_base_id = #{knowledgeBaseId}
           AND file_id = #{fileId}
     </select>
+
+    <update id="updateQuestionAnswerWithHash">
+        UPDATE cs_dataset
+        SET
+            question = #{question},
+            answer = #{answer},
+            question_hash = #{questionHash},
+            answer_hash = #{answerHash},
+            update_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateQuestionAnswerOnly">
+        UPDATE cs_dataset
+        SET
+            question = #{question},
+            answer = #{answer},
+            update_at = NOW()
+        WHERE id = #{id}
+    </update>
 
 </mapper>
 

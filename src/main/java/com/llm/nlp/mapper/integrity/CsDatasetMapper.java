@@ -12,6 +12,8 @@ public interface CsDatasetMapper {
 
     int upsert(CsDataset dataset);
 
+    CsDataset selectById(@Param("id") Long id);
+
     CsDataset selectByComposite(@Param("knowledgeBaseId") Long knowledgeBaseId,
                                 @Param("fileId") Long fileId,
                                 @Param("datasetId") String datasetId);
@@ -23,6 +25,16 @@ public interface CsDatasetMapper {
 
     int count(@Param("knowledgeBaseId") Long knowledgeBaseId,
               @Param("fileId") Long fileId);
+
+    int updateQuestionAnswerWithHash(@Param("id") Long id,
+                                     @Param("question") String question,
+                                     @Param("answer") String answer,
+                                     @Param("questionHash") String questionHash,
+                                     @Param("answerHash") String answerHash);
+
+    int updateQuestionAnswerOnly(@Param("id") Long id,
+                                 @Param("question") String question,
+                                 @Param("answer") String answer);
 }
 
 

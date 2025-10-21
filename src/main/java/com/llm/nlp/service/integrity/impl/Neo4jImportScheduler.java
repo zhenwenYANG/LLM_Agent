@@ -99,7 +99,7 @@ public class Neo4jImportScheduler {
     /**
      * 定时任务：每天凌晨2点执行图谱统计和清理任务（处理24小时内的文件）
      */
-    @Scheduled(cron = "0 0 2 * * ?")
+//    @Scheduled(cron = "0 0 2 * * ?")
     public void generateGraphStatistics() {
         try {
             log.info("开始执行Neo4j图谱统计任务（24小时内的文件）...");

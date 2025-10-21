@@ -13,7 +13,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,11 +35,9 @@ public class DatasetServiceImpl implements DatasetService {
 
     @Override
     public List<CsDataset> listDatasets(Long knowledgeBaseId, Long fileId) {
-        List<CsDataset> exists = datasetMapper.selectList(knowledgeBaseId, fileId, null, null);
-        if (exists != null && !exists.isEmpty()) {
-            return exists;
-        }
-        return refreshFromRemote(knowledgeBaseId, fileId);
+        // 每次先同步远端，再从本地读取
+        refreshFromRemote(knowledgeBaseId, fileId);
+        return datasetMapper.selectList(knowledgeBaseId, fileId, null, null);
     }
 
     @Override
@@ -51,24 +52,32 @@ public class DatasetServiceImpl implements DatasetService {
             }
 
             JsonNode root = objectMapper.readTree(resp.getBody());
-            // 兼容返回数组或带 data 字段
-            JsonNode dataNode = root.isArray() ? root : root.path("data");
-            if (dataNode == null || dataNode.isMissingNode()) {
-                dataNode = root; // 最后再试一次
-            }
-
             List<CsDataset> results = new ArrayList<>();
-            if (dataNode.isArray()) {
-                for (JsonNode item : dataNode) {
+            for (JsonNode item : iterableItems(root)) {
+                try {
                     CsDataset ds = convertNodeToEntity(item, knowledgeBaseId, fileId);
+                    // 确保 datasetId 不为空（数据库列为 NOT NULL）。
+                    if (ds.getDatasetId() == null || ds.getDatasetId().isBlank()) {
+                        ds.setDatasetId(generateDeterministicDatasetId(knowledgeBaseId, fileId, ds.getQuestion(), ds.getAnswer()));
+                    }
                     datasetMapper.upsert(ds);
                     results.add(ds);
+                } catch (Exception perItemEx) {
+                    log.warn("skip bad dataset item: kbId={}, fileId={}, err={}", knowledgeBaseId, fileId, perItemEx.getMessage());
                 }
-            } else {
-                // 单对象
-                CsDataset ds = convertNodeToEntity(dataNode, knowledgeBaseId, fileId);
-                datasetMapper.upsert(ds);
-                results.add(ds);
+            }
+            // 若未找到可迭代的数组且 root 看起来像单对象，尝试单对象导入
+            if (results.isEmpty() && looksLikeSingleItem(root)) {
+                try {
+                    CsDataset ds = convertNodeToEntity(root, knowledgeBaseId, fileId);
+                    if (ds.getDatasetId() == null || ds.getDatasetId().isBlank()) {
+                        ds.setDatasetId(generateDeterministicDatasetId(knowledgeBaseId, fileId, ds.getQuestion(), ds.getAnswer()));
+                    }
+                    datasetMapper.upsert(ds);
+                    results.add(ds);
+                } catch (Exception perItemEx) {
+                    log.warn("skip single-object dataset item: kbId={}, fileId={}, err={}", knowledgeBaseId, fileId, perItemEx.getMessage());
+                }
             }
 
             return results;
@@ -83,13 +92,9 @@ public class DatasetServiceImpl implements DatasetService {
         int safePage = page;
         int safeSize = pageSize;
         int offset = (safePage - 1) * safeSize;
-
+        // 每次先同步远端，再从本地分页查询
+        refreshFromRemote(knowledgeBaseId, fileId);
         int total = datasetMapper.count(knowledgeBaseId, fileId);
-        if (total == 0) {
-            // 本地没有数据时，进行一次全量同步，然后再从本地分页
-            refreshFromRemote(knowledgeBaseId, fileId);
-            total = datasetMapper.count(knowledgeBaseId, fileId);
-        }
 
         List<CsDataset> items = datasetMapper.selectList(knowledgeBaseId, fileId, offset, safeSize);
         java.util.Map<String, Object> result = new java.util.HashMap<>();
@@ -98,6 +103,30 @@ public class DatasetServiceImpl implements DatasetService {
         result.put("pageSize", safeSize);
         result.put("items", items);
         return result;
+    }
+
+    @Override
+    @Transactional
+    public boolean updateQuestionAndAnswer(Long id, String question, String answer) {
+        try {
+            String q = question == null ? "" : question;
+            String a = answer == null ? "" : answer;
+            String qh = sha256Hex(q);
+            String ah = sha256Hex(a);
+            int updated = datasetMapper.updateQuestionAnswerWithHash(id, question, answer, qh, ah);
+            if (updated > 0) return true;
+            return false;
+        } catch (Exception e) {
+            // 某些库使用了 STORED 生成列，禁止手动写入哈希；降级只更新 question/answer。
+            log.warn("updateQuestionAndAnswer fallback without hashes, id={}, err={}", id, e.getMessage());
+            try {
+                int updated = datasetMapper.updateQuestionAnswerOnly(id, question, answer);
+                return updated > 0;
+            } catch (Exception e2) {
+                log.error("updateQuestionAndAnswer failed, id={}, err={}", id, e2.getMessage(), e2);
+                return false;
+            }
+        }
     }
 
     private CsDataset convertNodeToEntity(JsonNode node, Long knowledgeBaseId, Long fileId) {
@@ -171,8 +200,76 @@ public class DatasetServiceImpl implements DatasetService {
     private LocalDateTime parseDateTime(String iso) {
         try {
             if (iso == null || iso.isBlank()) return null;
-            // Instant-based ISO
-            return LocalDateTime.parse(iso.replace("Z", "").substring(0, 19));
+            String normalized = iso.trim().replace("Z", "");
+            // 尝试常见格式：yyyy-MM-dd'T'HH:mm:ss[.SSS]
+            if (normalized.length() >= 19) {
+                String base = normalized.substring(0, 19);
+                return LocalDateTime.parse(base, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+            }
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private Iterable<JsonNode> iterableItems(JsonNode root) {
+        JsonNode candidate = null;
+        if (root == null) return List.of();
+        if (root.isArray()) return root;
+        // 优先 data 下的常见字段
+        JsonNode data = root.path("data");
+        if (data != null && !data.isMissingNode()) {
+            if (data.isArray()) return data;
+            candidate = firstArray(data, "items", "list", "records", "data");
+            if (candidate != null) return candidate;
+        }
+        // 根下的常见字段
+        candidate = firstArray(root, "items", "list", "records", "data");
+        if (candidate != null) return candidate;
+        return List.of();
+    }
+
+    private JsonNode firstArray(JsonNode node, String... keys) {
+        for (String k : keys) {
+            JsonNode n = node.path(k);
+            if (n != null && !n.isMissingNode() && n.isArray()) {
+                return n;
+            }
+        }
+        return null;
+    }
+
+    private boolean looksLikeSingleItem(JsonNode node) {
+        if (node == null || !node.isObject()) return false;
+        // 粗略判断：含有 question 或 answer 字段
+        return node.has("question") || node.has("answer");
+    }
+
+    private String generateDeterministicDatasetId(Long knowledgeBaseId, Long fileId, String question, String answer) {
+        try {
+            String base = String.valueOf(knowledgeBaseId) + "|" + String.valueOf(fileId) + "|" + (question == null ? "" : question) + "|" + (answer == null ? "" : answer);
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(base.getBytes(StandardCharsets.UTF_8));
+            return toHex(hash);
+        } catch (Exception e) {
+            // 退化：使用简单拼接作为兜底，避免 NOT NULL 失败
+            return String.valueOf(knowledgeBaseId) + "-" + String.valueOf(fileId) + "-" + Math.abs((question + "|" + answer).hashCode());
+        }
+    }
+
+    private String toHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            sb.append(Character.forDigit((b >> 4) & 0xF, 16));
+            sb.append(Character.forDigit((b & 0xF), 16));
+        }
+        return sb.toString();
+    }
+
+    private String sha256Hex(String text) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return toHex(digest.digest((text == null ? "" : text).getBytes(StandardCharsets.UTF_8)));
         } catch (Exception e) {
             return null;
         }

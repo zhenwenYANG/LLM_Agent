@@ -2,6 +2,7 @@ package com.llm.nlp.controller.integrity;
 
 import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.entity.integrity.CsDataset;
+import com.llm.nlp.dto.integrity.UpdateDatasetQaRequest;
 import com.llm.nlp.service.integrity.DatasetService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +53,24 @@ public class DatasetController {
         } catch (Exception e) {
             log.error("refresh datasets error: kbId={}, fileId={}, err={}", knowledgeBaseId, fileId, e.getMessage(), e);
             return ApiResult.error("刷新失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 更新指定记录的 question 与 answer，同时更新其哈希值。
+     */
+    @PutMapping("/{id}/qa")
+    public ApiResult<Boolean> updateQa(@PathVariable("id") Long id,
+                                       @RequestBody UpdateDatasetQaRequest req) {
+        try {
+            if (id == null) {
+                return ApiResult.error("id 不能为空");
+            }
+            boolean ok = datasetService.updateQuestionAndAnswer(id, req.getQuestion(), req.getAnswer());
+            return ok ? ApiResult.success(true) : ApiResult.error("更新失败");
+        } catch (Exception e) {
+            log.error("update dataset qa error: id={}, err={}", id, e.getMessage(), e);
+            return ApiResult.error("更新失败: " + e.getMessage());
         }
     }
 }
