@@ -134,15 +134,9 @@ public class DeskController {
             CsMcpConfig mcpServers = csMcpConfigService.getConfig();
             deskData.setMcpServers(mcpServers);
 
-            // 5. 知识库列表（根据用户所属分组获取绑定的知识库）
-            List<KnowledgeBaseDto> knowledgeBases = new ArrayList<>();
-            
-            // 查询用户所属的分组
-            Group userGroup = groupService.getGroupByUserId(Long.parseLong(userId));
-            if (userGroup != null) {
-                // 根据分组获取绑定的知识库
-                knowledgeBases = groupService.getGroupKnowledges(userGroup.getId());
-            }
+            // 5. 知识库列表（包括用户自己创建的和其所属分组分配的知识库）
+            // 复用 KnowledgeBaseService 的查询逻辑，可同时获取个人及分组可访问的知识库
+            List<KnowledgeBaseDto> knowledgeBases = knowledgeBaseService.getKnowledgeBases(null, Long.parseLong(userId));
             
             List<DeskDataDto.KnowledgeBaseWithFilesDto> knowledgeBaseWithFilesList = new ArrayList<>();
 
