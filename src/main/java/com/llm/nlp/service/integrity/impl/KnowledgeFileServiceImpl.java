@@ -82,6 +82,7 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
             java.math.BigDecimal bd = new java.math.BigDecimal(sizeKb).setScale(2, java.math.RoundingMode.HALF_UP);
             record.setFileSize(bd.doubleValue());
             record.setMinerId(jobId);
+            record.setNeo4jStatus(0);
             knowledgeFileMapper.insert(record);
 
             java.util.Map<String, Object> data = new java.util.HashMap<>();
@@ -311,6 +312,7 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         record.setMinerId(minerId);
         record.setContentListPath(contentListUrl);
         record.setMarkdownPath(markdownUrl);
+        record.setNeo4jStatus(0);
         // 其他字段保持为 null
         knowledgeFileMapper.insert(record);
         KnowledgeFileDto dto = new KnowledgeFileDto();

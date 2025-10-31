@@ -212,7 +212,8 @@
     WHERE graphml_path IS NOT NULL 
       AND graphml_path <> '' 
       AND graphml_path LIKE 'http%'
-      AND create_time >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+      AND create_time >= DATE_SUB(NOW(), INTERVAL 240 HOUR)
+      AND neo4j_status <> 1
     ORDER BY create_time DESC
     ]]>
   </select>

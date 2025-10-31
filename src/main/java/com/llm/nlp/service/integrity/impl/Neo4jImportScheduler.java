@@ -32,7 +32,7 @@ public class Neo4jImportScheduler {
      * 定时任务：每5分钟检查一次需要导入的GraphML文件
      * 只导入尚未导入到Neo4j的文件（限制在24小时内创建的文件）
      */
-//    @Scheduled(fixedRate = 300000) // 5分钟执行一次
+    @Scheduled(fixedRate = 300000) // 5分钟执行一次
     public void importGraphMLToNeo4j() {
         try {
             log.info("开始执行Neo4j GraphML导入定时任务（仅处理24小时内的文件）...");
@@ -72,16 +72,22 @@ public class Neo4jImportScheduler {
                         log.info("GraphML文件导入成功: minerId={}, 节点数={}, 关系数={}", 
                                 minerId, result.get("nodes"), result.get("relationships"));
                         importedCount++;
+                        // 更新数据库状态为成功
+                        knowledgeFileMapper.updateNeo4jStatusById(file.getId(), 1);
                     } else {
                         log.error("GraphML文件导入失败: minerId={}, error={}", 
                                 minerId, result.get("error"));
                         errorCount++;
+                        // 更新数据库状态为失败
+                        knowledgeFileMapper.updateNeo4jStatusById(file.getId(), 2);
                     }
                     
                 } catch (Exception e) {
                     log.error("处理GraphML文件时发生异常: minerId={}, error={}", 
                             file.getMinerId(), e.getMessage(), e);
                     errorCount++;
+                    // 更新数据库状态为失败
+                    knowledgeFileMapper.updateNeo4jStatusById(file.getId(), 2);
                 }
                 
                 // 添加小延迟，避免对Neo4j造成过大压力
