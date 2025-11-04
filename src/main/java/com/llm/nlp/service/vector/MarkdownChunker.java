@@ -27,6 +27,15 @@ public class MarkdownChunker {
     
     @Value("${deepseek.api-url}")
     private String deepseekApiUrl;
+    
+    @Value("${deepseek.max-tokens:16384}")
+    private int deepseekMaxTokens;
+    
+    @Value("${deepseek.timeout-ms:300000}")
+    private int deepseekTimeoutMs;
+    
+    @Value("${deepseek.single-call-limit:20000}")
+    private int singleCallLimit;
 
     public static class Chunk {
         public final int index;
@@ -48,6 +57,7 @@ public class MarkdownChunker {
         // 0) 先调用大模型进行智能分段，确保语义完整性
         System.out.println("=== 开始智能分段 ===");
         System.out.println("文档长度: " + markdown.length() + " 字符");
+        System.out.println("DeepSeek 配置: max_tokens=" + deepseekMaxTokens + ", timeout=" + (deepseekTimeoutMs/1000) + "秒");
         List<String> intelligentSections = callDeepSeekForSegmentation(markdown, chunkSize);
         if (intelligentSections != null && !intelligentSections.isEmpty()) {
             // 使用大模型分段结果
@@ -238,6 +248,7 @@ public class MarkdownChunker {
     /**
      * 调用 DeepSeek 大模型进行智能分段
      * 让大模型动态判断文档结构和语义，决定是否需要分段
+     * 支持多轮处理超大文档
      */
     private List<String> callDeepSeekForSegmentation(String markdown, int chunkSize) {
         try {
@@ -251,85 +262,15 @@ public class MarkdownChunker {
                 return result;
             }
             
-            String prompt = "你是一个文档分段专家。请深度分析文档的整体主题，判断是否需要分段。\n\n" +
-                    "【核心判断标准】：\n" +
-                    "问自己：这个文档在讲述一个主题，还是多个不同的主题？\n\n" +
-                    "【单一主题的判断依据】（以下情况应作为一个整体，不分段）：\n" +
-                    "1. 文档标题/开头表明是一个完整的事物：\n" +
-                    "   - 《某某管理办法》→ 这是一个完整的法规，所有条款都属于这个法规\n" +
-                    "   - 「某某岗位职责」→ 这是一个岗位的所有职责\n" +
-                    "   - 「某某工作内容」→ 这是一项工作的所有内容\n" +
-                    "   - 「某个方法的说明」→ 这是一个方法的完整描述\n\n" +
-                    "2. 所有内容都围绕同一个主体展开：\n" +
-                    "   - 即使有很多条款（第一条、第二条...），但都是在阐述同一个法规/制度\n" +
-                    "   - 即使有很多列表项（4.1、4.2...），但都是同一个岗位/主题的内容\n\n" +
-                    "【多主题的判断依据】（以下情况才需要分段）：\n" +
-                    "1. 文档明确包含多个独立的章节/模块，每个章节讲不同的事情：\n" +
-                    "   - 「第一章：A系统介绍」「第二章：B系统介绍」→ 两个不同系统\n" +
-                    "   - 「部分1：项目管理」「部分2：技术规范」→ 两个不同主题\n" +
-                    "   - 手册中的多个独立章节，每章讲不同主题\n\n" +
-                    "【分段原则】：\n" +
-                    "- 目标长度：每段约" + targetSize + "字符\n" +
-                    "- 但是：如果是单一主题，即使超过" + targetSize + "字符，也必须保持完整，不要拆分！\n" +
-                    "- 语义完整性永远优先于长度限制\n\n" +
-                    "【输出格式】：\n" +
-                    "- 单一主题：直接返回完整原文（不要添加 ===SEGMENT=== ）\n" +
-                    "- 多主题：用 '===SEGMENT===' 分隔不同主题\n" +
-                    "- 不要添加任何解释\n\n" +
-                    "文档内容：\n" + markdown;
-
-            URL url = new URL(deepseekApiUrl);
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("POST");
-            conn.setRequestProperty("Content-Type", "application/json");
-            conn.setRequestProperty("Authorization", "Bearer " + deepseekApiKey);
-            conn.setDoOutput(true);
-            conn.setConnectTimeout(30000);
-            conn.setReadTimeout(60000);
-
-            // 使用较低的temperature(0.1)以获得更稳定和一致的分段判断
-            String requestBody = String.format(
-                    "{\"model\":\"deepseek-chat\",\"messages\":[{\"role\":\"user\",\"content\":%s}],\"temperature\":0.1}",
-                    objectMapper.writeValueAsString(prompt)
-            );
-
-            try (OutputStream os = conn.getOutputStream()) {
-                byte[] input = requestBody.getBytes(StandardCharsets.UTF_8);
-                os.write(input, 0, input.length);
+            // 多轮处理：如果文档超过单次调用限制，先进行粗分
+            if (markdown.length() > singleCallLimit) {
+                System.out.println("文档过长 (" + markdown.length() + " > " + singleCallLimit + 
+                                   ")，启动多轮处理");
+                return multiRoundSegmentation(markdown, targetSize);
             }
-
-            int responseCode = conn.getResponseCode();
-            if (responseCode != 200) {
-                System.err.println("DeepSeek API 调用失败: " + responseCode);
-                return null;
-            }
-
-            JsonNode responseJson = objectMapper.readTree(conn.getInputStream());
-            String content = responseJson.path("choices").get(0).path("message").path("content").asText();
             
-            if (content == null || content.trim().isEmpty()) {
-                return null;
-            }
-
-            // 按分隔符切分
-            String[] segments = content.split("===SEGMENT===");
-            List<String> result = new ArrayList<>();
-            for (String segment : segments) {
-                String trimmed = segment.trim();
-                if (!trimmed.isEmpty()) {
-                    result.add(trimmed);
-                }
-            }
-
-            // 如果结果为空，返回 null 使用兜底逻辑
-            if (result.isEmpty()) {
-                System.err.println("DeepSeek 返回的分段结果为空");
-                return null;
-            }
-
-            // 信任大模型的判断，即使只有一个分段也是合理的（说明文档应该作为整体）
-            System.out.println("DeepSeek 分段成功：共 " + result.size() + " 个分段");
-            return result;
+            // 单次调用处理（文档长度在限制内）
+            return singleCallSegmentation(markdown, targetSize);
         } catch (Exception e) {
             System.err.println("调用 DeepSeek API 失败: " + e.getMessage());
             return null;
@@ -414,5 +355,178 @@ public class MarkdownChunker {
         }
         
         return result;
+    }
+
+    /**
+     * 多轮分段处理：先粗分成大块，再对每块精细分段
+     */
+    private List<String> multiRoundSegmentation(String markdown, int targetSize) {
+        try {
+            System.out.println("=== 第一轮：粗分大章节 ===");
+            
+            // 第一轮：让大模型按大章节粗分
+            List<String> coarseChunks = coarseSegmentation(markdown);
+            if (coarseChunks == null || coarseChunks.isEmpty()) {
+                System.err.println("粗分失败，使用兜底逻辑");
+                return null;
+            }
+            
+            System.out.println("粗分完成：共 " + coarseChunks.size() + " 个大章节");
+            
+            // 第二轮：对每个大章节进行精细分段
+            List<String> finalResult = new ArrayList<>();
+            for (int i = 0; i < coarseChunks.size(); i++) {
+                String chunk = coarseChunks.get(i);
+                System.out.println("=== 第二轮 (" + (i+1) + "/" + coarseChunks.size() + 
+                                   ")：精细分段，长度 " + chunk.length() + " 字符 ===");
+                
+                // 如果单个章节仍然很大，继续递归调用
+                if (chunk.length() > singleCallLimit) {
+                    System.out.println("章节仍然过大，继续递归处理");
+                    List<String> subResult = multiRoundSegmentation(chunk, targetSize);
+                    if (subResult != null && !subResult.isEmpty()) {
+                        finalResult.addAll(subResult);
+                    } else {
+                        finalResult.add(chunk);
+                    }
+                } else {
+                    // 单个章节不太大，直接精细分段
+                    List<String> fineResult = singleCallSegmentation(chunk, targetSize);
+                    if (fineResult != null && !fineResult.isEmpty()) {
+                        finalResult.addAll(fineResult);
+                    } else {
+                        finalResult.add(chunk);
+                    }
+                }
+            }
+            
+            System.out.println("多轮处理完成：共 " + finalResult.size() + " 个最终分段");
+            return finalResult;
+            
+        } catch (Exception e) {
+            System.err.println("多轮分段失败: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 粗分：将超大文档按大章节分割
+     */
+    private List<String> coarseSegmentation(String markdown) {
+        try {
+            String prompt = "你是一个文档分析专家。请将这个超大文档按照主要章节进行粗略划分。\n\n" +
+                    "【任务】：识别文档的主要章节边界，将文档分成几个大块。\n\n" +
+                    "【原则】：\n" +
+                    "1. 按照明显的章节标题（如 # 标题、一级标题、章节号等）进行划分\n" +
+                    "2. 每个大块应该是一个完整的章节或主题\n" +
+                    "3. 不要拆分章节内部的内容\n" +
+                    "4. 如果没有明显章节，按照主题变化进行划分\n\n" +
+                    "【输出格式】：\n" +
+                    "- 用 '===SEGMENT===' 分隔每个大章节\n" +
+                    "- 直接返回原文内容，保持格式\n" +
+                    "- 不要添加任何解释\n\n" +
+                    "文档内容：\n" + markdown;
+
+            return callDeepSeekAPI(prompt);
+            
+        } catch (Exception e) {
+            System.err.println("粗分调用失败: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 单次调用精细分段（文档长度在限制内）
+     */
+    private List<String> singleCallSegmentation(String markdown, int targetSize) {
+        try {
+            System.out.println("单次调用分段，文档长度: " + markdown.length() + " 字符");
+            String prompt = "你是一个文档分段专家。请深度分析文档的整体主题，判断是否需要分段。\n\n" +
+                    "【核心判断标准】：\n" +
+                    "问自己：这个文档在讲述一个主题，还是多个不同的主题？\n\n" +
+                    "【单一主题的判断依据】（以下情况应作为一个整体，不分段）：\n" +
+                    "1. 文档标题/开头表明是一个完整的事物：\n" +
+                    "   - 《某某管理办法》→ 这是一个完整的法规，所有条款都属于这个法规\n" +
+                    "   - 「某某岗位职责」→ 这是一个岗位的所有职责\n" +
+                    "   - 「某某工作内容」→ 这是一项工作的所有内容\n" +
+                    "   - 「某个方法的说明」→ 这是一个方法的完整描述\n\n" +
+                    "2. 所有内容都围绕同一个主体展开：\n" +
+                    "   - 即使有很多条款（第一条、第二条...），但都是在阐述同一个法规/制度\n" +
+                    "   - 即使有很多列表项（4.1、4.2...），但都是同一个岗位/主题的内容\n\n" +
+                    "【多主题的判断依据】（以下情况才需要分段）：\n" +
+                    "1. 文档明确包含多个独立的章节/模块，每个章节讲不同的事情：\n" +
+                    "   - 「第一章：A系统介绍」「第二章：B系统介绍」→ 两个不同系统\n" +
+                    "   - 「部分1：项目管理」「部分2：技术规范」→ 两个不同主题\n" +
+                    "   - 手册中的多个独立章节，每章讲不同主题\n\n" +
+                    "【分段原则】：\n" +
+                    "- 目标长度：每段约" + targetSize + "字符\n" +
+                    "- 但是：如果是单一主题，即使超过" + targetSize + "字符，也必须保持完整，不要拆分！\n" +
+                    "- 语义完整性永远优先于长度限制\n\n" +
+                    "【输出格式】：\n" +
+                    "- 单一主题：直接返回完整原文（不要添加 ===SEGMENT=== ）\n" +
+                    "- 多主题：用 '===SEGMENT===' 分隔不同主题\n" +
+                    "- 不要添加任何解释\n\n" +
+                    "文档内容：\n" + markdown;
+
+            List<String> result = callDeepSeekAPI(prompt);
+            if (result != null && !result.isEmpty()) {
+                System.out.println("DeepSeek 分段成功：共 " + result.size() + " 个分段");
+            }
+            return result;
+            
+        } catch (Exception e) {
+            System.err.println("精细分段调用失败: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 调用 DeepSeek API 的通用方法
+     */
+    private List<String> callDeepSeekAPI(String prompt) throws Exception {
+        URL url = new URL(deepseekApiUrl);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod("POST");
+        conn.setRequestProperty("Content-Type", "application/json");
+        conn.setRequestProperty("Authorization", "Bearer " + deepseekApiKey);
+        conn.setDoOutput(true);
+        conn.setConnectTimeout(30000);
+        conn.setReadTimeout(deepseekTimeoutMs);
+
+        String requestBody = String.format(
+                "{\"model\":\"deepseek-chat\",\"messages\":[{\"role\":\"user\",\"content\":%s}],\"temperature\":0.1,\"max_tokens\":%d}",
+                objectMapper.writeValueAsString(prompt),
+                deepseekMaxTokens
+        );
+
+        try (OutputStream os = conn.getOutputStream()) {
+            byte[] input = requestBody.getBytes(StandardCharsets.UTF_8);
+            os.write(input, 0, input.length);
+        }
+
+        int responseCode = conn.getResponseCode();
+        if (responseCode != 200) {
+            System.err.println("DeepSeek API 调用失败: " + responseCode);
+            return null;
+        }
+
+        JsonNode responseJson = objectMapper.readTree(conn.getInputStream());
+        String content = responseJson.path("choices").get(0).path("message").path("content").asText();
+        
+        if (content == null || content.trim().isEmpty()) {
+            return null;
+        }
+
+        // 按分隔符切分
+        String[] segments = content.split("===SEGMENT===");
+        List<String> result = new ArrayList<>();
+        for (String segment : segments) {
+            String trimmed = segment.trim();
+            if (!trimmed.isEmpty()) {
+                result.add(trimmed);
+            }
+        }
+
+        return result.isEmpty() ? null : result;
     }
 }
