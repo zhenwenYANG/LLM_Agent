@@ -99,3 +99,8 @@ neo4j:
     connection-acquisition-timeout: 60
     connection-timeout: 30
     max-transaction-retry-time: 30
+
+# DeepSeek 大模型配置（用于智能文档分段）
+deepseek:
+  api-key: sk-3f12317fedfa499b9e17827c61e3b69c
+  api-url: https://api.deepseek.com/v1/chat/completions

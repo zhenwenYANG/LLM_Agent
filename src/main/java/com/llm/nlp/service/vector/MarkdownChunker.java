@@ -1,10 +1,17 @@
 package com.llm.nlp.service.vector;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.commonmark.node.Node;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.text.TextContentRenderer;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,6 +20,13 @@ public class MarkdownChunker {
 
     private final Parser parser = Parser.builder().build();
     private final TextContentRenderer textRenderer = TextContentRenderer.builder().build();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    
+    @Value("${deepseek.api-key}")
+    private String deepseekApiKey;
+    
+    @Value("${deepseek.api-url}")
+    private String deepseekApiUrl;
 
     public static class Chunk {
         public final int index;
@@ -31,7 +45,18 @@ public class MarkdownChunker {
             markdown = "";
         }
 
-        // 1) 归一化换行，严格按 "\n\n#"（或文首的 "#"）进行分段
+        // 0) 先调用大模型进行智能分段，确保语义完整性
+        System.out.println("=== 开始智能分段 ===");
+        System.out.println("文档长度: " + markdown.length() + " 字符");
+        List<String> intelligentSections = callDeepSeekForSegmentation(markdown, chunkSize);
+        if (intelligentSections != null && !intelligentSections.isEmpty()) {
+            // 使用大模型分段结果
+            System.out.println("使用 DeepSeek 智能分段结果");
+            return processIntelligentSections(intelligentSections, chunkSize, overlap);
+        }
+
+        // 1) 归一化换行，严格按 "\n\n#"（或文首的 "#"）进行分段（兜底逻辑）
+        System.out.println("使用传统兜底分段逻辑");
         String mdNormalized = markdown.replace("\r", "\n");
         // 在文首或出现 "\n\n#" 时开始新的分段（不强制要求 # 后有空格）
         String[] mdSections = mdNormalized.split("(?=(?:^|\\n\\n)#)");
@@ -208,5 +233,186 @@ public class MarkdownChunker {
             if (end == text.length()) break;
             start = Math.max(0, end - overlapChars);
         }
+    }
+
+    /**
+     * 调用 DeepSeek 大模型进行智能分段
+     * 让大模型动态判断文档结构和语义，决定是否需要分段
+     */
+    private List<String> callDeepSeekForSegmentation(String markdown, int chunkSize) {
+        try {
+            // 提高默认目标大小到4000，确保单一主题文档不会因长度被拆分
+            int targetSize = chunkSize > 0 ? Math.max(chunkSize, 4000) : 4000;
+            
+            // 只有极短文本（<500字符）直接返回，其他都交给大模型判断
+            if (markdown.length() < 500) {
+                List<String> result = new ArrayList<>();
+                result.add(markdown);
+                return result;
+            }
+            
+            String prompt = "你是一个文档分段专家。请深度分析文档的整体主题，判断是否需要分段。\n\n" +
+                    "【核心判断标准】：\n" +
+                    "问自己：这个文档在讲述一个主题，还是多个不同的主题？\n\n" +
+                    "【单一主题的判断依据】（以下情况应作为一个整体，不分段）：\n" +
+                    "1. 文档标题/开头表明是一个完整的事物：\n" +
+                    "   - 《某某管理办法》→ 这是一个完整的法规，所有条款都属于这个法规\n" +
+                    "   - 「某某岗位职责」→ 这是一个岗位的所有职责\n" +
+                    "   - 「某某工作内容」→ 这是一项工作的所有内容\n" +
+                    "   - 「某个方法的说明」→ 这是一个方法的完整描述\n\n" +
+                    "2. 所有内容都围绕同一个主体展开：\n" +
+                    "   - 即使有很多条款（第一条、第二条...），但都是在阐述同一个法规/制度\n" +
+                    "   - 即使有很多列表项（4.1、4.2...），但都是同一个岗位/主题的内容\n\n" +
+                    "【多主题的判断依据】（以下情况才需要分段）：\n" +
+                    "1. 文档明确包含多个独立的章节/模块，每个章节讲不同的事情：\n" +
+                    "   - 「第一章：A系统介绍」「第二章：B系统介绍」→ 两个不同系统\n" +
+                    "   - 「部分1：项目管理」「部分2：技术规范」→ 两个不同主题\n" +
+                    "   - 手册中的多个独立章节，每章讲不同主题\n\n" +
+                    "【分段原则】：\n" +
+                    "- 目标长度：每段约" + targetSize + "字符\n" +
+                    "- 但是：如果是单一主题，即使超过" + targetSize + "字符，也必须保持完整，不要拆分！\n" +
+                    "- 语义完整性永远优先于长度限制\n\n" +
+                    "【输出格式】：\n" +
+                    "- 单一主题：直接返回完整原文（不要添加 ===SEGMENT=== ）\n" +
+                    "- 多主题：用 '===SEGMENT===' 分隔不同主题\n" +
+                    "- 不要添加任何解释\n\n" +
+                    "文档内容：\n" + markdown;
+
+            URL url = new URL(deepseekApiUrl);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setRequestProperty("Authorization", "Bearer " + deepseekApiKey);
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(30000);
+            conn.setReadTimeout(60000);
+
+            // 使用较低的temperature(0.1)以获得更稳定和一致的分段判断
+            String requestBody = String.format(
+                    "{\"model\":\"deepseek-chat\",\"messages\":[{\"role\":\"user\",\"content\":%s}],\"temperature\":0.1}",
+                    objectMapper.writeValueAsString(prompt)
+            );
+
+            try (OutputStream os = conn.getOutputStream()) {
+                byte[] input = requestBody.getBytes(StandardCharsets.UTF_8);
+                os.write(input, 0, input.length);
+            }
+
+            int responseCode = conn.getResponseCode();
+            if (responseCode != 200) {
+                System.err.println("DeepSeek API 调用失败: " + responseCode);
+                return null;
+            }
+
+            JsonNode responseJson = objectMapper.readTree(conn.getInputStream());
+            String content = responseJson.path("choices").get(0).path("message").path("content").asText();
+            
+            if (content == null || content.trim().isEmpty()) {
+                return null;
+            }
+
+            // 按分隔符切分
+            String[] segments = content.split("===SEGMENT===");
+            List<String> result = new ArrayList<>();
+            for (String segment : segments) {
+                String trimmed = segment.trim();
+                if (!trimmed.isEmpty()) {
+                    result.add(trimmed);
+                }
+            }
+
+            // 如果结果为空，返回 null 使用兜底逻辑
+            if (result.isEmpty()) {
+                System.err.println("DeepSeek 返回的分段结果为空");
+                return null;
+            }
+
+            // 信任大模型的判断，即使只有一个分段也是合理的（说明文档应该作为整体）
+            System.out.println("DeepSeek 分段成功：共 " + result.size() + " 个分段");
+            return result;
+        } catch (Exception e) {
+            System.err.println("调用 DeepSeek API 失败: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 处理大模型返回的智能分段结果
+     * 信任大模型的分段判断，只在极端情况下进行二次切分
+     */
+    private List<Chunk> processIntelligentSections(List<String> sections, int chunkSize, int overlap) {
+        List<Chunk> chunks = new ArrayList<>();
+        int limit = chunkSize > 0 ? Math.max(chunkSize, 4000) : 4000;
+        
+        for (String section : sections) {
+            if (section == null || section.trim().isEmpty()) {
+                continue;
+            }
+            
+            String trimmed = section.trim();
+            
+            // 只有极端超长的分段才进行二次切分（超过目标长度的5倍，即20000字符）
+            // 绝大部分情况下完全信任大模型的语义判断
+            if (trimmed.length() > limit * 5) {
+                System.out.println("分段过长 (" + trimmed.length() + " 字符，超过" + (limit * 5) + "），进行二次切分");
+                List<String> subChunks = splitLargeSection(trimmed, limit, overlap);
+                for (String subChunk : subChunks) {
+                    chunks.add(new Chunk(chunks.size(), null, subChunk));
+                }
+            } else {
+                // 信任大模型判断，保持语义完整性
+                System.out.println("保持分段完整 (" + trimmed.length() + " 字符)");
+                chunks.add(new Chunk(chunks.size(), null, trimmed));
+            }
+        }
+        
+        return chunks;
+    }
+
+    /**
+     * 对过长的分段进行二次切分
+     */
+    private List<String> splitLargeSection(String text, int limit, int overlap) {
+        List<String> result = new ArrayList<>();
+        int overlapChars = Math.max(0, Math.min(100, overlap));
+        
+        // 按段落分割
+        String[] paragraphs = text.split("\n\\s*\n+");
+        StringBuilder buf = new StringBuilder(limit + 64);
+        
+        for (String p : paragraphs) {
+            if (p == null) continue;
+            p = p.trim();
+            if (p.isEmpty()) continue;
+            
+            if (p.length() > limit) {
+                // 段落本身就很长，先flush当前buffer，然后强制切分
+                if (buf.length() > 0) {
+                    result.add(buf.toString());
+                    buf.setLength(0);
+                }
+                flushWithCut(result, p, limit, overlapChars);
+                continue;
+            }
+            
+            int extraSpace = buf.length() > 0 ? 1 : 0;
+            if (buf.length() + extraSpace + p.length() > limit) {
+                result.add(buf.toString());
+                buf.setLength(0);
+                if (overlapChars > 0 && !result.isEmpty()) {
+                    String lastChunk = result.get(result.size() - 1);
+                    String tail = lastChunk.substring(Math.max(0, lastChunk.length() - overlapChars));
+                    buf.append(tail).append(" ");
+                }
+            }
+            if (buf.length() > 0) buf.append(" ");
+            buf.append(p);
+        }
+        
+        if (buf.length() > 0) {
+            result.add(buf.toString());
+        }
+        
+        return result;
     }
 }
