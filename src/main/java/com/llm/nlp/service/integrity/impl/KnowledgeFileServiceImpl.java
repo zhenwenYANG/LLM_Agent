@@ -3,9 +3,12 @@ package com.llm.nlp.service.integrity.impl;
 import com.llm.nlp.dto.integrity.KnowledgeFileDto;
 import com.llm.nlp.entity.integrity.CsKnowledgeFile;
 import com.llm.nlp.mapper.integrity.CsKnowledgeFileMapper;
+import com.llm.nlp.repository.vector.VectorChunkRepository;
+import com.llm.nlp.service.integrity.GraphMLImportService;
 import com.llm.nlp.service.integrity.KnowledgeFileService;
 import com.llm.nlp.service.integrity.MinioService;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +18,7 @@ import java.time.LocalDateTime;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+@Slf4j
 @Service
 public class KnowledgeFileServiceImpl implements KnowledgeFileService {
 
@@ -24,6 +28,10 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
     private CsKnowledgeFileMapper knowledgeFileMapper;
     @Resource
     private com.llm.nlp.config.MinerUProperties minerUProperties;
+    @Resource
+    private VectorChunkRepository vectorChunkRepository;
+    @Resource
+    private GraphMLImportService graphMLImportService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -205,17 +213,42 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
         if (file == null) {
             return false;
         }
-        // 调用 MinerU 删除远端文件
+
+        log.info("开始删除知识库文件 ID={}, fileName={}, minerId={}", id, file.getFileName(), file.getMinerId());
+
+        // 1. 删除向量数据（按 knowledge_file_id）
+        try {
+            int deletedVectors = vectorChunkRepository.deleteByKnowledgeFileId(id);
+            log.info("删除文件 ID={} 的向量数据，共 {} 条", id, deletedVectors);
+        } catch (Exception e) {
+            log.error("删除文件 ID={} 的向量数据失败: {}", id, e.getMessage(), e);
+            // 继续执行，不中断删除流程
+        }
+
+        // 2. 删除 Neo4j 中的图谱数据（按 minerId）
+        if (file.getMinerId() != null && !file.getMinerId().isBlank()) {
+            try {
+                var result = graphMLImportService.deleteGraph(file.getMinerId());
+                log.info("删除文件 ID={}, minerId={} 的 Neo4j 图谱数据: {}", id, file.getMinerId(), result);
+            } catch (Exception e) {
+                log.error("删除文件 ID={}, minerId={} 的 Neo4j 图谱数据失败: {}", id, file.getMinerId(), e.getMessage(), e);
+                // 继续执行，不中断删除流程
+            }
+        }
+
+        // 3. 调用 MinerU 删除远端文件
         if (file.getMinerId() != null && !file.getMinerId().isBlank()) {
             String deleteApi = minerUProperties.getBaseUrl() + minerUProperties.getDeletePathPrefix() + file.getMinerId();
             try {
                 new org.springframework.web.client.RestTemplate().delete(deleteApi);
-            } catch (Exception ignore) {
+                log.info("删除文件 ID={} 的 MinerU 远端文件成功", id);
+            } catch (Exception e) {
+                log.warn("删除文件 ID={} 的 MinerU 远端文件失败: {}", id, e.getMessage());
                 // 远端文件删除失败不影响本地清理
             }
         }
 
-        // 删除 MinIO 上对象
+        // 4. 删除 MinIO 上对象
         java.util.List<String> urls = java.util.Arrays.asList(
                 file.getFilePath(),
                 file.getPdfLayoutPath(),
@@ -229,12 +262,16 @@ public class KnowledgeFileServiceImpl implements KnowledgeFileService {
             if (url != null && !url.isBlank()) {
                 try {
                     minioService.deleteObjectByUrl(url);
-                } catch (Exception ignore) {
+                } catch (Exception e) {
+                    log.warn("删除文件 ID={} 的 MinIO 对象失败: {}, url={}", id, e.getMessage(), url);
                     // 记录日志，继续删除其他文件
                 }
             }
         }
+
+        // 5. 删除数据库文件记录
         knowledgeFileMapper.deleteById(id);
+        log.info("成功删除知识库文件 ID={}", id);
         return true;
     }
 

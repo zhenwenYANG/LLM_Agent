@@ -97,4 +97,14 @@ public class VectorChunkRepository {
 		String sql = "SELECT 1 FROM kb_md_chunk WHERE knowledge_file_id = ? LIMIT 1";
 		return jdbcTemplate.query(sql, ps -> ps.setLong(1, fileId), (rs, i) -> 1);
 	}
+
+	/**
+	 * 根据知识文件ID删除向量数据
+	 * @param knowledgeFileId 知识文件ID
+	 * @return 删除的记录数
+	 */
+	public int deleteByKnowledgeFileId(Long knowledgeFileId) {
+		String sql = "DELETE FROM kb_md_chunk WHERE knowledge_file_id = ?";
+		return jdbcTemplate.update(sql, knowledgeFileId);
+	}
 }

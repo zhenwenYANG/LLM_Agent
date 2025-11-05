@@ -27,6 +27,9 @@ public class Neo4jImportScheduler {
 
     @Resource
     private GraphMLImportService graphMLImportService;
+    
+    @Resource
+    private KnowledgeGraphSearchService knowledgeGraphSearchService;
 
     /**
      * 定时任务：每5分钟检查一次需要导入的GraphML文件
@@ -72,6 +75,26 @@ public class Neo4jImportScheduler {
                         log.info("GraphML文件导入成功: minerId={}, 节点数={}, 关系数={}", 
                                 minerId, result.get("nodes"), result.get("relationships"));
                         importedCount++;
+                        
+                        // ✅ 定时任务：导入成功后，立即预计算文本向量（确保语义搜索可用）
+                        try {
+                            log.info("定时任务 - 开始为知识库 {} 预计算文本向量...", minerId);
+                            Map<String, Object> embeddingResult = knowledgeGraphSearchService.precomputeTextEmbeddingsForMiner(minerId);
+                            
+                            if ((Boolean) embeddingResult.getOrDefault("success", false)) {
+                                log.info("定时任务 - 文本向量预计算成功: minerId={}, 已存在向量={}, 新增向量={}, 缺失节点={}", 
+                                        minerId, 
+                                        embeddingResult.get("alreadyEmbedded"),
+                                        embeddingResult.get("newlyEmbedded"),
+                                        embeddingResult.get("totalMissingBefore"));
+                            } else {
+                                log.warn("定时任务 - 文本向量预计算失败: minerId={}, error={}", minerId, embeddingResult.get("error"));
+                            }
+                        } catch (Exception embeddingEx) {
+                            log.error("定时任务 - 预计算文本向量时发生异常: minerId={}, error={}", minerId, embeddingEx.getMessage(), embeddingEx);
+                            // 向量预计算失败不影响导入状态，仅记录日志
+                        }
+                        
                         // 更新数据库状态为成功
                         knowledgeFileMapper.updateNeo4jStatusById(file.getId(), 1);
                     } else {
