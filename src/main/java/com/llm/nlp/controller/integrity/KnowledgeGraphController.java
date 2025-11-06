@@ -9,8 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 知识图谱检索控制器
@@ -42,6 +42,25 @@ public class KnowledgeGraphController {
         }
         CsKnowledgeFile file = knowledgeFileMapper.selectById(fileId);
         return file != null ? file.getMinerId() : null;
+    }
+
+    /**
+     * 从节点列表中收集所有 graphSource（minerId）
+     */
+    @SuppressWarnings("unchecked")
+    private void collectMinerIds(Object nodeList, Set<String> minerIds) {
+        if (nodeList == null) {
+            return;
+        }
+        if (nodeList instanceof List) {
+            List<Map<String, Object>> nodes = (List<Map<String, Object>>) nodeList;
+            for (Map<String, Object> node : nodes) {
+                Object graphSource = node.get("graphSource");
+                if (graphSource != null && !graphSource.toString().isBlank()) {
+                    minerIds.add(graphSource.toString());
+                }
+            }
+        }
     }
 
     /**
@@ -345,6 +364,50 @@ public class KnowledgeGraphController {
             
             Map<String, Object> result = searchService.oneStepSemanticSearchWithRelations(
                 queryText, minerIds, limit, threshold, dimension, parentCount, childCount, siblingCount);
+            
+            // 收集所有节点中的 graphSource（minerId）并关联查询知识库信息
+            Set<String> allMinerIds = new HashSet<>();
+            
+            // 从各个节点列表中收集 minerId
+            collectMinerIds(result.get("matchedNodes"), allMinerIds);
+            collectMinerIds(result.get("parentNodes"), allMinerIds);
+            collectMinerIds(result.get("childNodes"), allMinerIds);
+            collectMinerIds(result.get("siblingNodes"), allMinerIds);
+            
+            // 批量查询文件和知识库信息
+            if (!allMinerIds.isEmpty()) {
+                List<String> minerIdList = new ArrayList<>(allMinerIds);
+                List<Map<String, Object>> fileAndKbInfoList = knowledgeFileMapper.selectFileAndKbByMinerIds(minerIdList);
+                
+                // 构建 minerId -> 文件信息 的映射（只返回 cs_knowledge_file 表的字段）
+                Map<String, Map<String, Object>> minerIdToFileInfo = fileAndKbInfoList.stream()
+                    .collect(Collectors.toMap(
+                        info -> (String) info.get("minerId"),
+                        info -> {
+                            Map<String, Object> fileInfo = new HashMap<>();
+                            // cs_knowledge_file 表的所有字段
+                            fileInfo.put("id", info.get("fileId"));
+                            fileInfo.put("knowledgeBaseId", info.get("knowledgeBaseId"));
+                            fileInfo.put("fileName", info.get("fileName"));
+                            fileInfo.put("filePath", info.get("filePath"));
+                            fileInfo.put("fileSize", info.get("fileSize"));
+                            fileInfo.put("createTime", info.get("fileCreateTime"));
+                            fileInfo.put("minerId", info.get("minerId"));
+                            fileInfo.put("pdfLayoutPath", info.get("pdfLayoutPath"));
+                            fileInfo.put("contentBlockPath", info.get("contentBlockPath"));
+                            fileInfo.put("enhanceLayoutPath", info.get("enhanceLayoutPath"));
+                            fileInfo.put("contentListPath", info.get("contentListPath"));
+                            fileInfo.put("markdownPath", info.get("markdownPath"));
+                            fileInfo.put("graphmlPath", info.get("graphmlPath"));
+                            fileInfo.put("neo4jStatus", info.get("neo4jStatus"));
+                            return fileInfo;
+                        },
+                        (existing, replacement) -> existing
+                    ));
+                
+                // 将文件信息映射添加到结果中
+                result.put("knowledgeFileInfoMap", minerIdToFileInfo);
+            }
             
             return ApiResult.success(result);
             

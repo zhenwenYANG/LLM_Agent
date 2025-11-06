@@ -122,6 +122,41 @@
     ORDER BY create_time ASC
   </select>
 
+  <!-- 根据 minerId 列表批量查询文件信息及关联的知识库信息 -->
+  <select id="selectFileAndKbByMinerIds" resultType="java.util.HashMap">
+    SELECT
+      f.id AS fileId,
+      f.knowledge_base_id AS knowledgeBaseId,
+      f.file_name AS fileName,
+      f.file_path AS filePath,
+      f.file_size AS fileSize,
+      f.create_time AS fileCreateTime,
+      f.miner_id AS minerId,
+      f.pdf_layout_path AS pdfLayoutPath,
+      f.content_block_path AS contentBlockPath,
+      f.enhance_layout_path AS enhanceLayoutPath,
+      f.content_list_path AS contentListPath,
+      f.markdown_path AS markdownPath,
+      f.graphml_path AS graphmlPath,
+      f.neo4j_status AS neo4jStatus,
+      kb.id AS kbId,
+      kb.name AS kbName,
+      kb.embed_model_id AS kbEmbedModelId,
+      kb.rerank_model_id AS kbRerankModelId,
+      kb.chunk AS kbChunk,
+      kb.overlap AS kbOverlap,
+      kb.description AS kbDescription,
+      kb.sort AS kbSort,
+      kb.user_id AS kbUserId,
+      kb.create_time AS kbCreateTime
+    FROM cs_knowledge_file f
+    LEFT JOIN cs_knowledge kb ON kb.id = f.knowledge_base_id
+    WHERE f.miner_id IN
+    <foreach collection="minerIds" item="minerId" open="(" separator="," close=")">
+      #{minerId}
+    </foreach>
+  </select>
+
   <!-- markdown_path 不为空且 graphml_path 为空或为 track_id（upload_*），仅最近1小时，关联知识库拿 user_id -->
   <select id="selectNeedGraphByMarkdown" resultType="com.llm.nlp.dto.integrity.KbFileUserDto">
     <![CDATA[

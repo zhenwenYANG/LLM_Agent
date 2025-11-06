@@ -48,6 +48,11 @@ public interface CsKnowledgeFileMapper {
     java.util.List<CsKnowledgeFile> selectByIds(@Param("ids") java.util.List<Long> ids);
 
     /**
+     * 根据 minerId 列表批量查询文件信息及关联的知识库信息
+     */
+    java.util.List<java.util.Map<String, Object>> selectFileAndKbByMinerIds(@Param("minerIds") java.util.List<String> minerIds);
+
+    /**
      * 查询 markdown_path 不为空且 graphml_path 为空的记录，并关联知识库拿到 user_id。
      */
     KbFileUserDto selectNeedGraphByMarkdown(@Param("thresholdTime") java.time.LocalDateTime thresholdTime);
