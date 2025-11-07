@@ -107,3 +107,19 @@ deepseek:
   max-tokens: 8192  # 最大输出token数
   timeout-ms: 300000  # API超时时间（毫秒），5分钟，用于处理超大文档
   single-call-limit: 10000  # 单次调用的文档字符数限制，超过此值将进行多轮处理
+
+# 数据集远程服务配置
+dataset:
+  remote:
+    base-url: http://36.134.37.53:3000  # 数据集远程服务地址
+
+# 模型评估调度器配置
+model:
+  evaluation:
+    scheduler:
+      enabled: true  # 是否启用模型评估调度器
+      batch-size: 5  # 每次批处理的数量
+
+# 微信接口配置
+wechat:
+  token: jszfl123  # 微信验证token
