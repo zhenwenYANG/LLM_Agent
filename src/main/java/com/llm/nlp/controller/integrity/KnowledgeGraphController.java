@@ -311,15 +311,24 @@ public class KnowledgeGraphController {
 
     /**
      * 一体化语义搜索接口 - 自动处理投影创建、搜索、关联节点查询和清理
+     * <p>
+     * <b>关联节点选取策略优化（按相似度优先）：</b>
+     * <ul>
+     *   <li><b>父节点：</b>优先从相似度最高的匹配节点收集父节点，数量不足时依次从次高分节点收集</li>
+     *   <li><b>子节点：</b>优先从相似度最高的匹配节点收集子节点，若无直接子节点则查询关联节点（双向）</li>
+     *   <li><b>兄弟节点：</b>优先从相似度最高的匹配节点收集兄弟节点，数量不足时依次从次高分节点收集</li>
+     * </ul>
+     * 所有关联节点都按照匹配节点的相似度排序，确保返回最相关的内容。
+     * </p>
      * 
      * @param queryText 查询文本
      * @param knowledgeBaseId 知识库ID（可选；为空表示查询所有知识库下的文件）
      * @param limit 返回结果数量限制（默认5，最大20）
      * @param threshold 相似度阈值（默认0.5，范围0-1）
      * @param dimension 嵌入向量维度（默认128，范围32-512）
-     * @param parentCount 父节点数量（默认3）
-     * @param childCount 子节点数量（默认3）
-     * @param siblingCount 兄弟节点数量（默认3）
+     * @param parentCount 父节点数量（默认3，最大10）
+     * @param childCount 子节点数量（默认10，最大10）
+     * @param siblingCount 兄弟节点数量（默认10，最大10）
      * @return 语义搜索结果包含匹配节点及其关联节点
      */
     @GetMapping("/semantic-search")
@@ -330,8 +339,8 @@ public class KnowledgeGraphController {
             @RequestParam(defaultValue = "0.5") double threshold,
             @RequestParam(defaultValue = "128") int dimension,
             @RequestParam(defaultValue = "3") int parentCount,
-            @RequestParam(defaultValue = "3") int childCount,
-            @RequestParam(defaultValue = "3") int siblingCount) {
+            @RequestParam(defaultValue = "10") int childCount,
+            @RequestParam(defaultValue = "10") int siblingCount) {
         
         try {
             // 参数验证

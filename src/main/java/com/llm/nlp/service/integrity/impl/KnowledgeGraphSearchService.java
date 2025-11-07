@@ -187,53 +187,110 @@ public class KnowledgeGraphSearchService {
                     );
                 }
                 
-                // 2. 获取所有匹配节点的关联节点
+                // 2. 按相似度优先收集所有类型的关联节点
                 Set<Map<String, Object>> allParentNodes = new LinkedHashSet<>();
                 Set<Map<String, Object>> allChildNodes = new LinkedHashSet<>();
                 Set<Map<String, Object>> allSiblingNodes = new LinkedHashSet<>();
+                
+                // 用于去重
+                Set<String> collectedParentKeys = new HashSet<>();
+                Set<String> collectedChildKeys = new HashSet<>();
+                Set<String> collectedSiblingKeys = new HashSet<>();
                 
                 for (Map<String, Object> matchedNode : matchedNodes) {
                     String entityId = (String) matchedNode.get("entityId");
                     String graphSource = (String) matchedNode.get("graphSource");
                     
-                    // 获取父节点（指向当前节点的节点）
-                    if (parentCount > 0) {
+                    // 优化：按matchedNodes的相似度顺序收集父节点，达到parentCount限制后停止
+                    if (parentCount > 0 && allParentNodes.size() < parentCount) {
+                        int remainingParentCount = parentCount - allParentNodes.size();
                         String parentQuery = """
                             MATCH (parent)-[r]->(current {entity_id: $entityId, graph_source: $graphSource})
                             WHERE parent.graph_source = $graphSource
                             RETURN DISTINCT parent.entity_id as entityId, parent.entity_type as entityType,
                                    parent.description as description, parent.graph_source as graphSource,
                                    type(r) as relationshipType
-                            LIMIT $parentCount
+                            LIMIT $remainingParentCount
                             """;
                         Result parentResult = tx.run(parentQuery, Map.of(
                             "entityId", entityId,
                             "graphSource", graphSource,
-                            "parentCount", parentCount
+                            "remainingParentCount", remainingParentCount
                         ));
-                        parentResult.forEachRemaining(record -> allParentNodes.add(record.asMap()));
+                        
+                        List<Record> parentRecords = parentResult.list();
+                        log.debug("节点 [{}] 查询到 {} 个父节点，当前已收集 {} 个父节点", 
+                                entityId, parentRecords.size(), allParentNodes.size());
+                        
+                        parentRecords.forEach(record -> {
+                            Map<String, Object> parentNode = record.asMap();
+                            String parentKey = parentNode.get("entityId") + "_" + parentNode.get("graphSource");
+                            if (!collectedParentKeys.contains(parentKey) && allParentNodes.size() < parentCount) {
+                                collectedParentKeys.add(parentKey);
+                                allParentNodes.add(parentNode);
+                                log.debug("✓ 添加父节点: {} (来自匹配节点: {})", parentNode.get("entityId"), entityId);
+                            }
+                        });
                     }
                     
-                    // 获取子节点（当前节点指向的节点）
-                    if (childCount > 0) {
+                    // 优化：按matchedNodes的相似度顺序收集子节点，达到childCount限制后停止
+                    if (childCount > 0 && allChildNodes.size() < childCount) {
+                        int remainingChildCount = childCount - allChildNodes.size();
+                        
+                        // 第一步：先尝试查询直接子节点（出边）
                         String childQuery = """
                             MATCH (current {entity_id: $entityId, graph_source: $graphSource})-[r]->(child)
                             WHERE child.graph_source = $graphSource
                             RETURN DISTINCT child.entity_id as entityId, child.entity_type as entityType,
                                    child.description as description, child.graph_source as graphSource,
                                    type(r) as relationshipType
-                            LIMIT $childCount
+                            LIMIT $remainingChildCount
                             """;
                         Result childResult = tx.run(childQuery, Map.of(
                             "entityId", entityId,
                             "graphSource", graphSource,
-                            "childCount", childCount
+                            "remainingChildCount", remainingChildCount
                         ));
-                        childResult.forEachRemaining(record -> allChildNodes.add(record.asMap()));
+                        
+                        List<Record> childRecords = childResult.list();
+                        log.debug("节点 [{}] 查询到 {} 个直接子节点，当前已收集 {} 个子节点", 
+                                entityId, childRecords.size(), allChildNodes.size());
+                        
+                        // 第二步：如果没有子节点，尝试查询所有关联节点（双向，包括兄弟节点）
+                        if (childRecords.isEmpty()) {
+                            log.debug("节点 [{}] 没有直接子节点，尝试查询关联节点（双向）", entityId);
+                            String relatedQuery = """
+                                MATCH (current {entity_id: $entityId, graph_source: $graphSource})-[r]-(related)
+                                WHERE related.graph_source = $graphSource
+                                  AND related.entity_id <> $entityId
+                                RETURN DISTINCT related.entity_id as entityId, related.entity_type as entityType,
+                                       related.description as description, related.graph_source as graphSource,
+                                       type(r) as relationshipType
+                                LIMIT $remainingChildCount
+                                """;
+                            Result relatedResult = tx.run(relatedQuery, Map.of(
+                                "entityId", entityId,
+                                "graphSource", graphSource,
+                                "remainingChildCount", remainingChildCount
+                            ));
+                            childRecords = relatedResult.list();
+                            log.debug("节点 [{}] 查询到 {} 个关联节点（作为补充）", entityId, childRecords.size());
+                        }
+                        
+                        childRecords.forEach(record -> {
+                            Map<String, Object> childNode = record.asMap();
+                            String childKey = childNode.get("entityId") + "_" + childNode.get("graphSource");
+                            if (!collectedChildKeys.contains(childKey) && allChildNodes.size() < childCount) {
+                                collectedChildKeys.add(childKey);
+                                allChildNodes.add(childNode);
+                                log.debug("✓ 添加子节点: {} (来自匹配节点: {})", childNode.get("entityId"), entityId);
+                            }
+                        });
                     }
                     
-                    // 获取兄弟节点（与当前节点有共同父节点的节点）
-                    if (siblingCount > 0) {
+                    // 优化：按matchedNodes的相似度顺序收集兄弟节点，达到siblingCount限制后停止
+                    if (siblingCount > 0 && allSiblingNodes.size() < siblingCount) {
+                        int remainingSiblingCount = siblingCount - allSiblingNodes.size();
                         String siblingQuery = """
                             MATCH (parent)-[]->(current {entity_id: $entityId, graph_source: $graphSource})
                             MATCH (parent)-[r]->(sibling)
@@ -243,14 +300,27 @@ public class KnowledgeGraphSearchService {
                             RETURN DISTINCT sibling.entity_id as entityId, sibling.entity_type as entityType,
                                    sibling.description as description, sibling.graph_source as graphSource,
                                    type(r) as relationshipType
-                            LIMIT $siblingCount
+                            LIMIT $remainingSiblingCount
                             """;
                         Result siblingResult = tx.run(siblingQuery, Map.of(
                             "entityId", entityId,
                             "graphSource", graphSource,
-                            "siblingCount", siblingCount
+                            "remainingSiblingCount", remainingSiblingCount
                         ));
-                        siblingResult.forEachRemaining(record -> allSiblingNodes.add(record.asMap()));
+                        
+                        List<Record> siblingRecords = siblingResult.list();
+                        log.debug("节点 [{}] 查询到 {} 个兄弟节点，当前已收集 {} 个兄弟节点", 
+                                entityId, siblingRecords.size(), allSiblingNodes.size());
+                        
+                        siblingRecords.forEach(record -> {
+                            Map<String, Object> siblingNode = record.asMap();
+                            String siblingKey = siblingNode.get("entityId") + "_" + siblingNode.get("graphSource");
+                            if (!collectedSiblingKeys.contains(siblingKey) && allSiblingNodes.size() < siblingCount) {
+                                collectedSiblingKeys.add(siblingKey);
+                                allSiblingNodes.add(siblingNode);
+                                log.debug("✓ 添加兄弟节点: {} (来自匹配节点: {})", siblingNode.get("entityId"), entityId);
+                            }
+                        });
                     }
                 }
                 
@@ -587,51 +657,111 @@ public class KnowledgeGraphSearchService {
                     });
             }
 
-            // 为每个匹配的节点获取父子兄弟节点
+            // 按相似度优先收集所有类型的关联节点
             Set<Map<String, Object>> allParentNodes = new LinkedHashSet<>();
             Set<Map<String, Object>> allChildNodes = new LinkedHashSet<>();
             Set<Map<String, Object>> allSiblingNodes = new LinkedHashSet<>();
 
             return session.readTransaction(tx -> {
+                // 用于去重
+                Set<String> collectedParentKeys = new HashSet<>();
+                Set<String> collectedChildKeys = new HashSet<>();
+                Set<String> collectedSiblingKeys = new HashSet<>();
+                
                 for (Map<String, Object> matchedNode : matchedNodes) {
                     String entityId = (String) matchedNode.get("entityId");
                     String graphSource = (String) matchedNode.get("graphSource");
 
-                    if (parentCount > 0) {
+                    // 优化：按matchedNodes的相似度顺序收集父节点，达到parentCount限制后停止
+                    if (parentCount > 0 && allParentNodes.size() < parentCount) {
+                        int remainingParentCount = parentCount - allParentNodes.size();
                         String parentQuery = """
                             MATCH (parent)-[r]->(current {entity_id: $entityId, graph_source: $graphSource})
                             WHERE parent.graph_source = $graphSource
                             RETURN DISTINCT parent.entity_id as entityId, parent.entity_type as entityType,
                                    parent.description as description, parent.graph_source as graphSource,
                                    type(r) as relationshipType
-                            LIMIT $parentCount
+                            LIMIT $remainingParentCount
                             """;
                         Result parentResult = tx.run(parentQuery, Map.of(
                             "entityId", entityId,
                             "graphSource", graphSource,
-                            "parentCount", parentCount
+                            "remainingParentCount", remainingParentCount
                         ));
-                        parentResult.forEachRemaining(record -> allParentNodes.add(record.asMap()));
+                        
+                        List<Record> parentRecords = parentResult.list();
+                        log.debug("节点 [{}] 查询到 {} 个父节点，当前已收集 {} 个父节点", 
+                                entityId, parentRecords.size(), allParentNodes.size());
+                        
+                        parentRecords.forEach(record -> {
+                            Map<String, Object> parentNode = record.asMap();
+                            String parentKey = parentNode.get("entityId") + "_" + parentNode.get("graphSource");
+                            if (!collectedParentKeys.contains(parentKey) && allParentNodes.size() < parentCount) {
+                                collectedParentKeys.add(parentKey);
+                                allParentNodes.add(parentNode);
+                                log.debug("✓ 添加父节点: {} (来自匹配节点: {})", parentNode.get("entityId"), entityId);
+                            }
+                        });
                     }
 
-                    if (childCount > 0) {
+                    // 优化：按matchedNodes的相似度顺序收集子节点，达到childCount限制后停止
+                    if (childCount > 0 && allChildNodes.size() < childCount) {
+                        int remainingChildCount = childCount - allChildNodes.size();
+                        
+                        // 第一步：先尝试查询直接子节点（出边）
                         String childQuery = """
                             MATCH (current {entity_id: $entityId, graph_source: $graphSource})-[r]->(child)
                             WHERE child.graph_source = $graphSource
                             RETURN DISTINCT child.entity_id as entityId, child.entity_type as entityType,
                                    child.description as description, child.graph_source as graphSource,
                                    type(r) as relationshipType
-                            LIMIT $childCount
+                            LIMIT $remainingChildCount
                             """;
                         Result childResult = tx.run(childQuery, Map.of(
                             "entityId", entityId,
                             "graphSource", graphSource,
-                            "childCount", childCount
+                            "remainingChildCount", remainingChildCount
                         ));
-                        childResult.forEachRemaining(record -> allChildNodes.add(record.asMap()));
+                        
+                        List<Record> childRecords = childResult.list();
+                        log.debug("节点 [{}] 查询到 {} 个直接子节点，当前已收集 {} 个子节点", 
+                                entityId, childRecords.size(), allChildNodes.size());
+                        
+                        // 第二步：如果没有子节点，尝试查询所有关联节点（双向，包括兄弟节点）
+                        if (childRecords.isEmpty()) {
+                            log.debug("节点 [{}] 没有直接子节点，尝试查询关联节点（双向）", entityId);
+                            String relatedQuery = """
+                                MATCH (current {entity_id: $entityId, graph_source: $graphSource})-[r]-(related)
+                                WHERE related.graph_source = $graphSource
+                                  AND related.entity_id <> $entityId
+                                RETURN DISTINCT related.entity_id as entityId, related.entity_type as entityType,
+                                       related.description as description, related.graph_source as graphSource,
+                                       type(r) as relationshipType
+                                LIMIT $remainingChildCount
+                                """;
+                            Result relatedResult = tx.run(relatedQuery, Map.of(
+                                "entityId", entityId,
+                                "graphSource", graphSource,
+                                "remainingChildCount", remainingChildCount
+                            ));
+                            childRecords = relatedResult.list();
+                            log.debug("节点 [{}] 查询到 {} 个关联节点（作为补充）", entityId, childRecords.size());
+                        }
+                        
+                        childRecords.forEach(record -> {
+                            Map<String, Object> childNode = record.asMap();
+                            String childKey = childNode.get("entityId") + "_" + childNode.get("graphSource");
+                            if (!collectedChildKeys.contains(childKey) && allChildNodes.size() < childCount) {
+                                collectedChildKeys.add(childKey);
+                                allChildNodes.add(childNode);
+                                log.debug("✓ 添加子节点: {} (来自匹配节点: {})", childNode.get("entityId"), entityId);
+                            }
+                        });
                     }
 
-                    if (siblingCount > 0) {
+                    // 优化：按matchedNodes的相似度顺序收集兄弟节点，达到siblingCount限制后停止
+                    if (siblingCount > 0 && allSiblingNodes.size() < siblingCount) {
+                        int remainingSiblingCount = siblingCount - allSiblingNodes.size();
                         String siblingQuery = """
                             MATCH (parent)-[]->(current {entity_id: $entityId, graph_source: $graphSource})
                             MATCH (parent)-[r]->(sibling)
@@ -641,14 +771,27 @@ public class KnowledgeGraphSearchService {
                             RETURN DISTINCT sibling.entity_id as entityId, sibling.entity_type as entityType,
                                    sibling.description as description, sibling.graph_source as graphSource,
                                    type(r) as relationshipType
-                            LIMIT $siblingCount
+                            LIMIT $remainingSiblingCount
                             """;
                         Result siblingResult = tx.run(siblingQuery, Map.of(
                             "entityId", entityId,
                             "graphSource", graphSource,
-                            "siblingCount", siblingCount
+                            "remainingSiblingCount", remainingSiblingCount
                         ));
-                        siblingResult.forEachRemaining(record -> allSiblingNodes.add(record.asMap()));
+                        
+                        List<Record> siblingRecords = siblingResult.list();
+                        log.debug("节点 [{}] 查询到 {} 个兄弟节点，当前已收集 {} 个兄弟节点", 
+                                entityId, siblingRecords.size(), allSiblingNodes.size());
+                        
+                        siblingRecords.forEach(record -> {
+                            Map<String, Object> siblingNode = record.asMap();
+                            String siblingKey = siblingNode.get("entityId") + "_" + siblingNode.get("graphSource");
+                            if (!collectedSiblingKeys.contains(siblingKey) && allSiblingNodes.size() < siblingCount) {
+                                collectedSiblingKeys.add(siblingKey);
+                                allSiblingNodes.add(siblingNode);
+                                log.debug("✓ 添加兄弟节点: {} (来自匹配节点: {})", siblingNode.get("entityId"), entityId);
+                            }
+                        });
                     }
                 }
 
