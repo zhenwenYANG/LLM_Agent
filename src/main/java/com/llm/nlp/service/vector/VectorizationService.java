@@ -61,7 +61,9 @@ public class VectorizationService {
         List<VectorChunkRepository.ChunkRow> rows = new ArrayList<>(BATCH);
         for (int i = 0; i < parts.size(); i++) {
             MarkdownChunker.Chunk c = parts.get(i);
-            float[] emb = embeddingClient.embed(c.text);
+            // 额外的安全检查：确保没有null bytes到达数据库
+            String safeText = c.text.replace("\u0000", " ");
+            float[] emb = embeddingClient.embed(safeText);
             // normalize to unit vector for cosine search
             double norm = 0.0d;
             for (float v : emb) norm += v * v;
@@ -71,9 +73,9 @@ public class VectorizationService {
                     file.getKnowledgeBaseId(),
                     file.getId(),
                     c.index,
-                    c.text,
-                    c.text,
-                    c.text.length(),
+                    safeText,
+                    safeText,
+                    safeText.length(),
                     emb
             ));
 
