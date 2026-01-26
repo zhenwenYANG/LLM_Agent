@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsVoiceApkVersionMapper">
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsVoiceApkVersion">
+        <id column="id" property="id"/>
+        <result column="version_name" property="versionName"/>
+        <result column="version_code" property="versionCode"/>
+        <result column="wgt_url" property="wgtUrl"/>
+        <result column="apk_url" property="apkUrl"/>
+        <result column="is_major_update" property="isMajorUpdate"/>
+        <result column="native_plugin_version" property="nativePluginVersion"/>
+        <result column="force_update" property="forceUpdate"/>
+        <result column="update_log" property="updateLog"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, version_name, version_code, wgt_url, apk_url,
+        is_major_update, native_plugin_version, force_update,
+        update_log, create_time, update_time, is_deleted
+    </sql>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from cs_voice_apk_version
+        <where>
+            is_deleted = 0
+            <if test="versionName != null and versionName != ''">
+                AND version_name LIKE CONCAT('%', #{versionName}, '%')
+            </if>
+        </where>
+        ORDER BY version_code DESC, create_time DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from cs_voice_apk_version
+        where id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectLatestVersion" resultMap="BaseResultMap">
+        select
+        <include refid="Base_Column_List"/>
+        from cs_voice_apk_version
+        where is_deleted = 0
+        ORDER BY version_code DESC
+        LIMIT 1
+    </select>
+
+    <select id="checkVersionNameExists" resultType="java.lang.Integer">
+        select count(1)
+        from cs_voice_apk_version
+        where version_name = #{versionName}
+        AND is_deleted = 0
+        <if test="id != null">
+            AND id != #{id}
+        </if>
+    </select>
+
+    <select id="checkVersionCodeExists" resultType="java.lang.Integer">
+        select count(1)
+        from cs_voice_apk_version
+        where version_code = #{versionCode}
+        AND is_deleted = 0
+        <if test="id != null">
+            AND id != #{id}
+        </if>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into cs_voice_apk_version (
+            version_name, version_code, wgt_url, apk_url,
+            is_major_update, native_plugin_version, force_update,
+            update_log, create_time, update_time, is_deleted
+        )
+        values (
+            #{versionName}, #{versionCode}, #{wgtUrl}, #{apkUrl},
+            #{isMajorUpdate}, #{nativePluginVersion}, #{forceUpdate},
+            #{updateLog}, #{createTime}, #{updateTime}, 0
+        )
+    </insert>
+
+    <update id="update">
+        update cs_voice_apk_version
+        set version_name = #{versionName},
+            version_code = #{versionCode},
+            wgt_url = #{wgtUrl},
+            apk_url = #{apkUrl},
+            is_major_update = #{isMajorUpdate},
+            native_plugin_version = #{nativePluginVersion},
+            force_update = #{forceUpdate},
+            update_log = #{updateLog},
+            update_time = #{updateTime}
+        where id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="deleteById">
+        update cs_voice_apk_version
+        set is_deleted = 1,
+            update_time = NOW()
+        where id = #{id}
+    </update>
+
+    <delete id="physicalDeleteById">
+        delete from cs_voice_apk_version where id = #{id}
+    </delete>
+</mapper>
+
