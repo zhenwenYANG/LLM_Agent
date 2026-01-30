@@ -123,3 +123,10 @@ model:
 # 微信接口配置
 wechat:
   token: jszfl123  # 微信验证token
+
+# 语音助手平台配置
+voice-assistant:
+  base-url: http://36.134.37.53:3002
+  bind-base-url: http://36.134.37.53:8800
+  username: admin
+  password: admin123

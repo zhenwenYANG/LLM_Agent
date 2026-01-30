@@ -1,0 +1,56 @@
+package com.llm.nlp.service.integrity;
+
+import com.llm.nlp.dto.integrity.VoiceAssistantBindCodeResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantDeviceBindRequest;
+import com.llm.nlp.dto.integrity.VoiceAssistantDeviceBindResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantDeviceListResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantDeviceUnbindResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantLoginRequest;
+import com.llm.nlp.dto.integrity.VoiceAssistantLoginResponse;
+
+/**
+ * 语音助手平台服务接口
+ */
+public interface VoiceAssistantService {
+    /**
+     * 登录并获取token
+     * @param request 登录请求
+     * @return 登录响应，包含token
+     */
+    VoiceAssistantLoginResponse login(VoiceAssistantLoginRequest request);
+    
+    /**
+     * 生成绑定码
+     * @param token 认证token
+     * @param deviceMac 设备MAC地址
+     * @return 绑定码响应
+     */
+    VoiceAssistantBindCodeResponse generateBindCode(String token, String deviceMac);
+    
+    /**
+     * 查询设备列表
+     * @param token 认证token
+     * @param page 页码
+     * @param limit 每页数量
+     * @param search 搜索关键词
+     * @return 设备列表响应
+     */
+    VoiceAssistantDeviceListResponse getDeviceList(String token, Integer page, Integer limit, String search);
+    
+    /**
+     * 绑定设备
+     * @param token 认证token
+     * @param request 绑定请求
+     * @return 绑定响应
+     */
+    VoiceAssistantDeviceBindResponse bindDevice(String token, VoiceAssistantDeviceBindRequest request);
+    
+    /**
+     * 解绑设备
+     * @param token 认证token
+     * @param deviceId 设备ID
+     * @return 解绑响应
+     */
+    VoiceAssistantDeviceUnbindResponse unbindDevice(String token, Long deviceId);
+}
+
