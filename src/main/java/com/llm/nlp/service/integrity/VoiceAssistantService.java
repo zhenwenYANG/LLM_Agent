@@ -5,6 +5,11 @@ import com.llm.nlp.dto.integrity.VoiceAssistantDeviceBindRequest;
 import com.llm.nlp.dto.integrity.VoiceAssistantDeviceBindResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantDeviceListResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantDeviceUnbindResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceCreateRequest;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceCreateResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceDeleteResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceUpdateRequest;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoicesResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantLoginRequest;
 import com.llm.nlp.dto.integrity.VoiceAssistantLoginResponse;
 
@@ -52,5 +57,36 @@ public interface VoiceAssistantService {
      * @return 解绑响应
      */
     VoiceAssistantDeviceUnbindResponse unbindDevice(String token, Long deviceId);
+
+    /**
+     * 获取第三方音色列表
+     * @param token 认证token
+     * @return 音色列表响应
+     */
+    VoiceAssistantVoicesResponse getVoices(String token);
+
+    /**
+     * 新增音色
+     * @param token 认证token
+     * @param request 音色新增请求（voice_id、voice_name、voice_type、gender，其余默认）
+     * @return 新增响应
+     */
+    VoiceAssistantVoiceCreateResponse createVoice(String token, VoiceAssistantVoiceCreateRequest request);
+
+    /**
+     * 删除音色
+     * @param token 认证token
+     * @param voiceId 音色ID
+     * @return 删除响应
+     */
+    VoiceAssistantVoiceDeleteResponse deleteVoice(String token, Long voiceId);
+
+    /**
+     * 修改音色
+     * @param token 认证token
+     * @param voiceId 音色ID
+     * @param request voice_name、voice_type，其余默认
+     */
+    void updateVoice(String token, Long voiceId, VoiceAssistantVoiceUpdateRequest request);
 }
 

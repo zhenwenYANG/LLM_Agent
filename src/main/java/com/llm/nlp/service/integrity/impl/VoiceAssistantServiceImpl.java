@@ -9,6 +9,11 @@ import com.llm.nlp.dto.integrity.VoiceAssistantDeviceListResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantDeviceUnbindResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantLoginRequest;
 import com.llm.nlp.dto.integrity.VoiceAssistantLoginResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceCreateRequest;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceCreateResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceDeleteResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceUpdateRequest;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoicesResponse;
 import com.llm.nlp.service.integrity.VoiceAssistantService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -230,6 +235,206 @@ public class VoiceAssistantServiceImpl implements VoiceAssistantService {
             log.error("设备解绑异常: {}", e.getMessage(), e);
             throw new RuntimeException("设备解绑异常: " + e.getMessage(), e);
         }
+    }
+
+    @Override
+    public VoiceAssistantVoicesResponse getVoices(String token) {
+        try {
+            String baseUrl = properties.getBindBaseUrl();
+            if (baseUrl == null || baseUrl.isEmpty()) {
+                throw new RuntimeException("bindBaseUrl配置为空");
+            }
+            if (baseUrl.endsWith("/")) {
+                baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+            }
+            String url = baseUrl + properties.getVoicesPath();
+
+            log.info("获取音色列表请求: url={}", url);
+
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofMillis(properties.getTimeoutMs()))
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                log.error("获取音色列表失败: url={}, status={}, responseBody={}",
+                        url, response.statusCode(), response.body());
+                throw new RuntimeException("获取音色列表失败: status=" + response.statusCode() + ", response=" + response.body());
+            }
+
+            VoiceAssistantVoicesResponse result = objectMapper.readValue(response.body(), VoiceAssistantVoicesResponse.class);
+            log.info("获取音色列表成功: 音色数量={}", result.getVoiceList() != null ? result.getVoiceList().size() : 0);
+            return result;
+        } catch (Exception e) {
+            log.error("获取音色列表异常: {}", e.getMessage(), e);
+            throw new RuntimeException("获取音色列表异常: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public VoiceAssistantVoiceCreateResponse createVoice(String token, VoiceAssistantVoiceCreateRequest request) {
+        try {
+            String baseUrl = properties.getBindBaseUrl();
+            if (baseUrl == null || baseUrl.isEmpty()) {
+                throw new RuntimeException("bindBaseUrl配置为空");
+            }
+            if (baseUrl.endsWith("/")) {
+                baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+            }
+            String url = baseUrl + properties.getVoicesPath();
+
+            // 构建第三方接口请求体：前端4参数 + 默认值
+            var requestBody = objectMapper.createObjectNode();
+            requestBody.put("voice_id", request.getVoiceId());
+            requestBody.put("voice_name", request.getVoiceName());
+            requestBody.put("voice_type", request.getVoiceType());
+            requestBody.put("gender", request.getGender());
+            requestBody.put("provider", "doubao");
+            requestBody.put("language", "zh-CN");
+            requestBody.put("is_enabled", true);
+            requestBody.put("is_premium", false);
+
+            String requestBodyJson = objectMapper.writeValueAsString(requestBody);
+            log.info("音色新增请求: url={}, body={}", url, requestBodyJson);
+
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofMillis(properties.getTimeoutMs()))
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBodyJson, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                String errorMsg = parseThirdPartyErrorMessage(response.body());
+                log.error("音色新增失败: url={}, status={}, message={}", url, response.statusCode(), errorMsg);
+                throw new RuntimeException(errorMsg);
+            }
+
+            VoiceAssistantVoiceCreateResponse createResponse = objectMapper.readValue(response.body(), VoiceAssistantVoiceCreateResponse.class);
+            log.info("音色新增成功: voiceId={}, voiceName={}", request.getVoiceId(), request.getVoiceName());
+            return createResponse;
+        } catch (Exception e) {
+            log.error("音色新增异常: {}", e.getMessage(), e);
+            throw new RuntimeException("音色新增异常: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public VoiceAssistantVoiceDeleteResponse deleteVoice(String token, Long voiceId) {
+        try {
+            String baseUrl = properties.getBindBaseUrl();
+            if (baseUrl == null || baseUrl.isEmpty()) {
+                throw new RuntimeException("bindBaseUrl配置为空");
+            }
+            if (baseUrl.endsWith("/")) {
+                baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+            }
+            String url = baseUrl + properties.getVoicesPath() + "/" + voiceId;
+
+            log.info("音色删除请求: url={}, voiceId={}", url, voiceId);
+
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofMillis(properties.getTimeoutMs()))
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .DELETE()
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                String errorMsg = parseThirdPartyErrorMessage(response.body());
+                log.error("音色删除失败: url={}, status={}, message={}", url, response.statusCode(), errorMsg);
+                throw new RuntimeException(errorMsg);
+            }
+
+            String body = response.body();
+            VoiceAssistantVoiceDeleteResponse result = new VoiceAssistantVoiceDeleteResponse();
+            result.setSuccess(true);
+            if (body != null && !body.trim().isEmpty()) {
+                try {
+                    result = objectMapper.readValue(body, VoiceAssistantVoiceDeleteResponse.class);
+                } catch (Exception ignored) {
+                    // 忽略解析，使用默认成功
+                }
+            }
+            log.info("音色删除成功: voiceId={}", voiceId);
+            return result;
+        } catch (Exception e) {
+            log.error("音色删除异常: {}", e.getMessage(), e);
+            throw new RuntimeException("音色删除异常: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void updateVoice(String token, Long voiceId, VoiceAssistantVoiceUpdateRequest request) {
+        try {
+            String baseUrl = properties.getBindBaseUrl();
+            if (baseUrl == null || baseUrl.isEmpty()) {
+                throw new RuntimeException("bindBaseUrl配置为空");
+            }
+            if (baseUrl.endsWith("/")) {
+                baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+            }
+            String url = baseUrl + properties.getVoicesPath() + "/" + voiceId;
+
+            var requestBody = objectMapper.createObjectNode();
+            requestBody.put("voice_name", request.getVoiceName());
+            requestBody.put("voice_type", request.getVoiceType());
+            requestBody.put("provider", "doubao");
+            requestBody.put("gender", "male");
+            requestBody.put("language", "zh-CN");
+            requestBody.put("is_enabled", true);
+            requestBody.put("is_premium", false);
+
+            String requestBodyJson = objectMapper.writeValueAsString(requestBody);
+            log.info("音色修改请求: url={}, voiceId={}, body={}", url, voiceId, requestBodyJson);
+
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofMillis(properties.getTimeoutMs()))
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .PUT(HttpRequest.BodyPublishers.ofString(requestBodyJson, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                String errorMsg = parseThirdPartyErrorMessage(response.body());
+                log.error("音色修改失败: url={}, status={}, message={}", url, response.statusCode(), errorMsg);
+                throw new RuntimeException(errorMsg);
+            }
+
+            log.info("音色修改成功: voiceId={}, voiceName={}", voiceId, request.getVoiceName());
+        } catch (Exception e) {
+            log.error("音色修改异常: {}", e.getMessage(), e);
+            throw new RuntimeException("音色修改异常: " + e.getMessage(), e);
+        }
+    }
+
+    /** 解析第三方接口错误响应中的 message 字段 */
+    private String parseThirdPartyErrorMessage(String responseBody) {
+        if (responseBody == null || responseBody.isEmpty()) {
+            return "未知错误";
+        }
+        try {
+            var node = objectMapper.readTree(responseBody);
+            if (node.has("message") && !node.get("message").isNull()) {
+                String msg = node.get("message").asText();
+                return msg != null && !msg.isEmpty() ? msg : responseBody;
+            }
+        } catch (Exception ignored) {
+            // 解析失败则返回原始内容
+        }
+        return responseBody;
     }
 }
 

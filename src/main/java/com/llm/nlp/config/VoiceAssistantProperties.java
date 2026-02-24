@@ -38,6 +38,9 @@ public class VoiceAssistantProperties {
     /** 设备解绑接口路径模板，默认 /api/devices/{deviceId}/unbind */
     private String unbindPathTemplate = "/api/devices/{deviceId}/unbind";
     
+    /** 音色列表接口路径（bindBaseUrl下），默认 /api/voices */
+    private String voicesPath = "/api/voices";
+    
     /** 超时时间（毫秒），默认 10000 */
     private int timeoutMs = 10000;
 }

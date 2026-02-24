@@ -8,6 +8,10 @@ import com.llm.nlp.dto.integrity.VoiceAssistantDeviceBindResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantDeviceListData;
 import com.llm.nlp.dto.integrity.VoiceAssistantDeviceListResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantDeviceUnbindResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceCreateRequest;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceUpdateRequest;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoiceCreateResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantVoicesResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantLoginRequest;
 import com.llm.nlp.service.integrity.VoiceAssistantService;
 import jakarta.annotation.Resource;
@@ -154,6 +158,127 @@ public class VoiceAssistantController {
             return ApiResult.success(response.getData(), "设备解绑成功");
         } catch (Exception e) {
             return ApiResult.error("设备解绑失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 获取第三方音色列表（封装 http://36.134.37.53:8800/api/voices，需先登录获取token）
+     */
+    @GetMapping("/voices")
+    public ApiResult<java.util.List<VoiceAssistantVoicesResponse.Voice>> getVoices() {
+        try {
+            // 先调用登录接口获取token
+            VoiceAssistantLoginRequest loginRequest = new VoiceAssistantLoginRequest();
+            loginRequest.setUsername(properties.getUsername());
+            loginRequest.setPassword(properties.getPassword());
+
+            var loginResponse = voiceAssistantService.login(loginRequest);
+            if (loginResponse == null || loginResponse.getData() == null || loginResponse.getData().getToken() == null) {
+                return ApiResult.error("登录失败，无法获取token");
+            }
+
+            String token = loginResponse.getData().getToken();
+
+            // 使用token调用音色列表接口
+            VoiceAssistantVoicesResponse response = voiceAssistantService.getVoices(token);
+            var voiceList = response.getVoiceList();
+            return ApiResult.success(voiceList != null ? voiceList : java.util.Collections.emptyList(), "查询成功");
+        } catch (Exception e) {
+            return ApiResult.error("获取音色列表失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 新增音色（封装 http://36.134.37.53:8800/api/voices POST，需先登录获取token）
+     * 前端只需传 voice_id、voice_name、voice_type、gender，其余默认
+     */
+    @PostMapping("/voices")
+    public ApiResult<VoiceAssistantVoiceCreateResponse> createVoice(@RequestBody VoiceAssistantVoiceCreateRequest request) {
+        try {
+            if (request.getVoiceId() == null || request.getVoiceId().isEmpty()) {
+                return ApiResult.error("缺少voice_id参数");
+            }
+            if (request.getVoiceName() == null || request.getVoiceName().isEmpty()) {
+                return ApiResult.error("缺少voice_name参数");
+            }
+            if (request.getVoiceType() == null || request.getVoiceType().isEmpty()) {
+                return ApiResult.error("缺少voice_type参数");
+            }
+            if (request.getGender() == null || request.getGender().isEmpty()) {
+                return ApiResult.error("缺少gender参数");
+            }
+
+            VoiceAssistantLoginRequest loginRequest = new VoiceAssistantLoginRequest();
+            loginRequest.setUsername(properties.getUsername());
+            loginRequest.setPassword(properties.getPassword());
+
+            var loginResponse = voiceAssistantService.login(loginRequest);
+            if (loginResponse == null || loginResponse.getData() == null || loginResponse.getData().getToken() == null) {
+                return ApiResult.error("登录失败，无法获取token");
+            }
+
+            String token = loginResponse.getData().getToken();
+
+            VoiceAssistantVoiceCreateResponse response = voiceAssistantService.createVoice(token, request);
+            return ApiResult.success(response, "音色新增成功");
+        } catch (Exception e) {
+            return ApiResult.error("音色新增失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 修改音色（封装 PUT http://36.134.37.53:8800/api/voices/{id}，需先登录获取token）
+     * 前端只传 voice_name、voice_type
+     */
+    @PutMapping("/voices/{voiceId}")
+    public ApiResult<Void> updateVoice(@PathVariable Long voiceId, @RequestBody VoiceAssistantVoiceUpdateRequest request) {
+        try {
+            if (request.getVoiceName() == null || request.getVoiceName().isEmpty()) {
+                return ApiResult.error("缺少voice_name参数");
+            }
+            if (request.getVoiceType() == null || request.getVoiceType().isEmpty()) {
+                return ApiResult.error("缺少voice_type参数");
+            }
+
+            VoiceAssistantLoginRequest loginRequest = new VoiceAssistantLoginRequest();
+            loginRequest.setUsername(properties.getUsername());
+            loginRequest.setPassword(properties.getPassword());
+
+            var loginResponse = voiceAssistantService.login(loginRequest);
+            if (loginResponse == null || loginResponse.getData() == null || loginResponse.getData().getToken() == null) {
+                return ApiResult.error("登录失败，无法获取token");
+            }
+
+            String token = loginResponse.getData().getToken();
+
+            voiceAssistantService.updateVoice(token, voiceId, request);
+            return ApiResult.success(null, "音色更新成功");
+        } catch (Exception e) {
+            return ApiResult.error("音色修改失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 删除音色（封装 DELETE http://36.134.37.53:8800/api/voices/{id}，需先登录获取token）
+     */
+    @DeleteMapping("/voices/{voiceId}")
+    public ApiResult<Void> deleteVoice(@PathVariable Long voiceId) {
+        try {
+            VoiceAssistantLoginRequest loginRequest = new VoiceAssistantLoginRequest();
+            loginRequest.setUsername(properties.getUsername());
+            loginRequest.setPassword(properties.getPassword());
+
+            var loginResponse = voiceAssistantService.login(loginRequest);
+            if (loginResponse == null || loginResponse.getData() == null || loginResponse.getData().getToken() == null) {
+                return ApiResult.error("登录失败，无法获取token");
+            }
+
+            String token = loginResponse.getData().getToken();
+
+            voiceAssistantService.deleteVoice(token, voiceId);
+            return ApiResult.success(null, "音色删除成功");
+        } catch (Exception e) {
+            return ApiResult.error("音色删除失败: " + e.getMessage());
         }
     }
 }
