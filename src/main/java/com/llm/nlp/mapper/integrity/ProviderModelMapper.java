@@ -1,5 +1,6 @@
 package com.llm.nlp.mapper.integrity;
 
+import com.llm.nlp.dto.integrity.LocalOpenaiModelDto;
 import com.llm.nlp.entity.integrity.ProviderModel;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -31,4 +32,9 @@ public interface ProviderModelMapper {
     int update(ProviderModel providerModel);
 
     int deleteByProviderId(Long providerId);
+
+    /**
+     * 查询 type=openai 的模型列表（cs_provider_model JOIN cs_provider）
+     */
+    List<LocalOpenaiModelDto> selectOpenaiModels();
 } 

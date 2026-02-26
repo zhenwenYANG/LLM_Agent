@@ -14,6 +14,8 @@ import com.llm.nlp.dto.integrity.VoiceAssistantVoiceCreateResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantVoiceDeleteResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantVoiceUpdateRequest;
 import com.llm.nlp.dto.integrity.VoiceAssistantVoicesResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantModelAddRequest;
+import com.llm.nlp.dto.integrity.VoiceAssistantModelsResponse;
 import com.llm.nlp.service.integrity.VoiceAssistantService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -417,6 +419,77 @@ public class VoiceAssistantServiceImpl implements VoiceAssistantService {
         } catch (Exception e) {
             log.error("音色修改异常: {}", e.getMessage(), e);
             throw new RuntimeException("音色修改异常: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public VoiceAssistantModelsResponse getModels(String token) {
+        try {
+            String baseUrl = properties.getBindBaseUrl();
+            if (baseUrl == null || baseUrl.isEmpty()) {
+                throw new RuntimeException("bindBaseUrl配置为空");
+            }
+            if (baseUrl.endsWith("/")) {
+                baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+            }
+            String url = baseUrl + "/api/models";
+
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofMillis(properties.getTimeoutMs()))
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                log.error("获取模型配置失败: url={}, status={}, responseBody={}", url, response.statusCode(), response.body());
+                throw new RuntimeException("获取模型配置失败: status=" + response.statusCode());
+            }
+
+            return objectMapper.readValue(response.body(), VoiceAssistantModelsResponse.class);
+        } catch (Exception e) {
+            log.error("获取模型配置异常: {}", e.getMessage(), e);
+            throw new RuntimeException("获取模型配置异常: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public void addLlmModel(String token, VoiceAssistantModelAddRequest request) {
+        try {
+            String baseUrl = properties.getBindBaseUrl();
+            if (baseUrl == null || baseUrl.isEmpty()) {
+                throw new RuntimeException("bindBaseUrl配置为空");
+            }
+            if (baseUrl.endsWith("/")) {
+                baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+            }
+            String url = baseUrl + "/api/models";
+
+            String requestBodyJson = objectMapper.writeValueAsString(request);
+            log.info("新增LLM模型请求: url={}, modelId={}", url, request.getId());
+
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofMillis(properties.getTimeoutMs()))
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBodyJson, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                String errorMsg = parseThirdPartyErrorMessage(response.body());
+                log.error("新增LLM模型失败: url={}, status={}, message={}", url, response.statusCode(), errorMsg);
+                throw new RuntimeException(errorMsg);
+            }
+
+            log.info("新增LLM模型成功: modelId={}, modelName={}", request.getId(), request.getDisplayName());
+        } catch (Exception e) {
+            log.error("新增LLM模型异常: {}", e.getMessage(), e);
+            throw new RuntimeException("新增LLM模型异常: " + e.getMessage(), e);
         }
     }
 

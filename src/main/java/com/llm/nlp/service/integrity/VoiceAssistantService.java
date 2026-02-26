@@ -12,6 +12,8 @@ import com.llm.nlp.dto.integrity.VoiceAssistantVoiceUpdateRequest;
 import com.llm.nlp.dto.integrity.VoiceAssistantVoicesResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantLoginRequest;
 import com.llm.nlp.dto.integrity.VoiceAssistantLoginResponse;
+import com.llm.nlp.dto.integrity.VoiceAssistantModelAddRequest;
+import com.llm.nlp.dto.integrity.VoiceAssistantModelsResponse;
 
 /**
  * 语音助手平台服务接口
@@ -88,5 +90,19 @@ public interface VoiceAssistantService {
      * @param request voice_name、voice_type，其余默认
      */
     void updateVoice(String token, Long voiceId, VoiceAssistantVoiceUpdateRequest request);
+
+    /**
+     * 获取第三方模型配置（GET /api/models）
+     * @param token 认证token
+     * @return 模型配置响应，包含 asr、llm、tts 等
+     */
+    VoiceAssistantModelsResponse getModels(String token);
+
+    /**
+     * 向第三方新增 LLM 模型（POST /api/models）
+     * @param token 认证token
+     * @param request 新增请求
+     */
+    void addLlmModel(String token, VoiceAssistantModelAddRequest request);
 }
 
