@@ -5,6 +5,7 @@ import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import com.llm.nlp.dto.integrity.TemplateDto;
 import com.llm.nlp.entity.integrity.AgentGroup;
 import com.llm.nlp.entity.integrity.CsAgent;
+import com.llm.nlp.entity.integrity.CsAgentVoiceDevice;
 import com.llm.nlp.mapper.integrity.*;
 import com.llm.nlp.service.integrity.AgentService;
 import jakarta.annotation.Resource;
@@ -42,6 +43,9 @@ public class AgentServiceImpl implements AgentService {
 
     @Resource
     private CsTemplateMapper csTemplateMapper;
+
+    @Resource
+    private CsAgentVoiceDeviceMapper csAgentVoiceDeviceMapper;
 
     @Override
     @Transactional
@@ -348,5 +352,54 @@ public class AgentServiceImpl implements AgentService {
         } catch (Exception e) {
             return "操作模板关系时发生错误：" + e.getMessage();
         }
+    }
+
+    @Override
+    @Transactional
+    public String bindAgentVoiceDevice(Long agentId, String deviceId, String deviceName, String voiceId, String voiceName) {
+        if (agentId == null) {
+            return "智能体ID不能为空";
+        }
+        if (csAgentMapper.selectById(agentId) == null) {
+            return "智能体不存在";
+        }
+
+        String d = (deviceId != null && !deviceId.isBlank()) ? deviceId.trim() : null;
+        String dn = (deviceName != null && !deviceName.isBlank()) ? deviceName.trim() : null;
+        String v = (voiceId != null && !voiceId.isBlank()) ? voiceId.trim() : null;
+        String vn = (voiceName != null && !voiceName.isBlank()) ? voiceName.trim() : null;
+
+        // 设备和音色同时为空 -> 解绑
+        if (d == null && v == null) {
+            csAgentVoiceDeviceMapper.deleteByAgentId(agentId);
+            return null;
+        }
+
+        CsAgentVoiceDevice existing = csAgentVoiceDeviceMapper.selectByAgentId(agentId);
+        if (existing != null) {
+            existing.setDeviceId(d);
+            existing.setDeviceName(dn);
+            existing.setVoiceId(v);
+            existing.setVoiceName(vn);
+            int rows = csAgentVoiceDeviceMapper.update(existing);
+            return rows > 0 ? null : "更新失败";
+        } else {
+            CsAgentVoiceDevice entity = new CsAgentVoiceDevice();
+            entity.setAgentId(agentId);
+            entity.setDeviceId(d);
+            entity.setDeviceName(dn);
+            entity.setVoiceId(v);
+            entity.setVoiceName(vn);
+            int rows = csAgentVoiceDeviceMapper.insert(entity);
+            return rows > 0 ? null : "绑定失败";
+        }
+    }
+
+    @Override
+    public CsAgentVoiceDevice getAgentVoiceDevice(Long agentId) {
+        if (agentId == null) {
+            return null;
+        }
+        return csAgentVoiceDeviceMapper.selectByAgentId(agentId);
     }
 } 

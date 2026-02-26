@@ -1,6 +1,7 @@
 package com.llm.nlp.service.integrity;
 
 import com.llm.nlp.dto.integrity.AgentDto;
+import com.llm.nlp.entity.integrity.CsAgentVoiceDevice;
 import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import com.llm.nlp.dto.integrity.TemplateDto;
 import java.util.List;
@@ -67,4 +68,23 @@ public interface AgentService {
      * @return 错误信息，为null表示成功
      */
     String bindAgentToTemplates(Long agentId, List<Long> templateIds, Integer createdBy);
+
+    /**
+     * 智能体绑定/解绑语音设备和音色
+     * deviceId和voiceId同时为空时表示解绑
+     * @param agentId 智能体ID
+     * @param deviceId 设备ID，可为null或空
+     * @param deviceName 设备名称，可为null或空
+     * @param voiceId 音色ID，可为null或空
+     * @param voiceName 音色名称，可为null或空
+     * @return 错误信息，为null表示成功
+     */
+    String bindAgentVoiceDevice(Long agentId, String deviceId, String deviceName, String voiceId, String voiceName);
+
+    /**
+     * 根据智能体ID查询绑定的语音设备和音色
+     * @param agentId 智能体ID
+     * @return 绑定信息，未绑定时为null
+     */
+    CsAgentVoiceDevice getAgentVoiceDevice(Long agentId);
 }

@@ -2,6 +2,7 @@ package com.llm.nlp.controller.integrity;
 
 import com.llm.nlp.common.ApiResult;
 import com.llm.nlp.dto.integrity.AgentDto;
+import com.llm.nlp.entity.integrity.CsAgentVoiceDevice;
 import com.llm.nlp.dto.integrity.KnowledgeBaseDto;
 import com.llm.nlp.dto.integrity.TemplateDto;
 import com.llm.nlp.dto.integrity.AgentUserExperienceDto;
@@ -174,6 +175,40 @@ public class AgentController {
     public ApiResult<AgentUserExperienceDto> getUserExperience(@PathVariable Long agentId) {
         AgentUserExperienceDto config = userExperienceService.getByAgentId(agentId);
         return ApiResult.success(config);
+    }
+
+    /**
+     * 根据智能体ID查询绑定的语音设备和音色
+     */
+    @GetMapping("/{agentId}/voice-device")
+    public ApiResult<CsAgentVoiceDevice> getAgentVoiceDevice(@PathVariable Long agentId) {
+        CsAgentVoiceDevice binding = agentService.getAgentVoiceDevice(agentId);
+        return ApiResult.success(binding);
+    }
+
+    /**
+     * 智能体绑定/解绑语音设备和音色
+     * body 参数： { "agentId":1, "deviceId":"xxx", "deviceName":"设备名称", "voiceId":"yyy", "voiceName":"音色名称" }
+     * deviceId、voiceId 可单独或同时传递；二者都为空/null 时表示解绑
+     */
+    @PostMapping("/voice-device")
+    public ApiResult<Boolean> bindAgentVoiceDevice(@RequestBody Map<String, Object> body) {
+        Number agentIdNum = (Number) body.get("agentId");
+        if (agentIdNum == null) {
+            return ApiResult.error("智能体ID不能为空");
+        }
+        Long agentId = agentIdNum.longValue();
+        String deviceId = body.get("deviceId") != null ? body.get("deviceId").toString() : null;
+        String deviceName = body.get("deviceName") != null ? body.get("deviceName").toString() : null;
+        String voiceId = body.get("voiceId") != null ? body.get("voiceId").toString() : null;
+        String voiceName = body.get("voiceName") != null ? body.get("voiceName").toString() : null;
+
+        String errorMsg = agentService.bindAgentVoiceDevice(agentId, deviceId, deviceName, voiceId, voiceName);
+        if (errorMsg != null) {
+            return ApiResult.error(errorMsg);
+        }
+        boolean unbind = (deviceId == null || deviceId.isBlank()) && (voiceId == null || voiceId.isBlank());
+        return ApiResult.success(true, unbind ? "解绑成功" : "绑定成功");
     }
 
     /**

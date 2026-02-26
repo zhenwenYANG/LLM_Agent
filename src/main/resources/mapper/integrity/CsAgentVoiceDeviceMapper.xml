@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.llm.nlp.mapper.integrity.CsAgentVoiceDeviceMapper">
+
+    <resultMap id="BaseResultMap" type="com.llm.nlp.entity.integrity.CsAgentVoiceDevice">
+        <id column="id" property="id"/>
+        <result column="agent_id" property="agentId"/>
+        <result column="device_id" property="deviceId"/>
+        <result column="device_name" property="deviceName"/>
+        <result column="voice_id" property="voiceId"/>
+        <result column="voice_name" property="voiceName"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, agent_id, device_id, device_name, voice_id, voice_name, create_time
+    </sql>
+
+    <select id="selectByAgentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_agent_voice_device
+        WHERE agent_id = #{agentId}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsAgentVoiceDevice" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cs_agent_voice_device (agent_id, device_id, device_name, voice_id, voice_name, create_time)
+        VALUES (#{agentId}, #{deviceId}, #{deviceName}, #{voiceId}, #{voiceName}, NOW())
+    </insert>
+
+    <update id="update" parameterType="com.llm.nlp.entity.integrity.CsAgentVoiceDevice">
+        UPDATE cs_agent_voice_device
+        SET device_id = #{deviceId},
+            device_name = #{deviceName},
+            voice_id = #{voiceId},
+            voice_name = #{voiceName}
+        WHERE agent_id = #{agentId}
+    </update>
+
+    <delete id="deleteByAgentId">
+        DELETE FROM cs_agent_voice_device WHERE agent_id = #{agentId}
+    </delete>
+</mapper>
