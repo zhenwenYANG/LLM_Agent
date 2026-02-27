@@ -40,4 +40,14 @@
     <delete id="deleteByAgentId">
         DELETE FROM cs_agent_voice_device WHERE agent_id = #{agentId}
     </delete>
+
+    <select id="countByDeviceId" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM cs_agent_voice_device
+        WHERE device_id = #{deviceId}
+    </select>
+
+    <select id="countByVoiceId" resultType="java.lang.Integer">
+        SELECT COUNT(1) FROM cs_agent_voice_device
+        WHERE voice_id = #{voiceId}
+    </select>
 </mapper>

@@ -26,4 +26,14 @@ public interface CsAgentVoiceDeviceMapper {
      * 根据智能体ID删除绑定（解绑）
      */
     int deleteByAgentId(@Param("agentId") Long agentId);
+
+    /**
+     * 统计设备被智能体绑定的数量
+     */
+    int countByDeviceId(@Param("deviceId") String deviceId);
+
+    /**
+     * 统计音色被智能体绑定的数量
+     */
+    int countByVoiceId(@Param("voiceId") String voiceId);
 }

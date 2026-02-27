@@ -14,6 +14,7 @@ import com.llm.nlp.dto.integrity.VoiceAssistantVoiceCreateResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantVoicesResponse;
 import com.llm.nlp.dto.integrity.VoiceAssistantLoginRequest;
 import com.llm.nlp.service.integrity.VoiceAssistantService;
+import com.llm.nlp.mapper.integrity.CsAgentVoiceDeviceMapper;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +30,9 @@ public class VoiceAssistantController {
 
     @Resource
     private VoiceAssistantProperties properties;
+
+    @Resource
+    private CsAgentVoiceDeviceMapper csAgentVoiceDeviceMapper;
 
     /**
      * 生成绑定码
@@ -140,6 +144,12 @@ public class VoiceAssistantController {
     @PostMapping("/devices/{deviceId}/unbind")
     public ApiResult<VoiceAssistantDeviceUnbindResponse.Data> unbindDevice(@PathVariable Long deviceId) {
         try {
+            // 判断是否被智能体绑定
+            int boundCount = csAgentVoiceDeviceMapper.countByDeviceId(String.valueOf(deviceId));
+            if (boundCount > 0) {
+                return ApiResult.error("该设备已被智能体绑定，请先解除智能体绑定后再解绑设备");
+            }
+
             // 先调用登录接口获取token
             VoiceAssistantLoginRequest loginRequest = new VoiceAssistantLoginRequest();
             loginRequest.setUsername(properties.getUsername());
@@ -264,6 +274,12 @@ public class VoiceAssistantController {
     @DeleteMapping("/voices/{voiceId}")
     public ApiResult<Void> deleteVoice(@PathVariable Long voiceId) {
         try {
+            // 判断是否被智能体绑定
+            int boundCount = csAgentVoiceDeviceMapper.countByVoiceId(String.valueOf(voiceId));
+            if (boundCount > 0) {
+                return ApiResult.error("该音色已被智能体绑定，请先解除智能体绑定后再删除音色");
+            }
+
             VoiceAssistantLoginRequest loginRequest = new VoiceAssistantLoginRequest();
             loginRequest.setUsername(properties.getUsername());
             loginRequest.setPassword(properties.getPassword());
