@@ -29,6 +29,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 语音助手平台服务实现
@@ -490,6 +492,86 @@ public class VoiceAssistantServiceImpl implements VoiceAssistantService {
         } catch (Exception e) {
             log.error("新增LLM模型异常: {}", e.getMessage(), e);
             throw new RuntimeException("新增LLM模型异常: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public Set<String> getAgentNamesFromThirdParty(String token) {
+        Set<String> names = new HashSet<>();
+        try {
+            String baseUrl = properties.getBindBaseUrl();
+            if (baseUrl == null || baseUrl.isEmpty()) {
+                return names;
+            }
+            if (baseUrl.endsWith("/")) {
+                baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+            }
+            String url = baseUrl + "/api/agents";
+
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofMillis(properties.getTimeoutMs()))
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+            if (response.statusCode() >= 200 && response.statusCode() < 300 && response.body() != null) {
+                var root = objectMapper.readTree(response.body());
+                var list = root.isArray() ? root : (root.has("data") ? root.get("data") : (root.has("agents") ? root.get("agents") : null));
+                if (list != null && list.isArray()) {
+                    for (var item : list) {
+                        if (item.has("name") && !item.get("name").isNull()) {
+                            String name = item.get("name").asText();
+                            if (name != null && !name.isBlank()) {
+                                names.add(name.trim());
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("获取第三方智能体列表失败: {}", e.getMessage());
+        }
+        return names;
+    }
+
+    @Override
+    public void pushAgent(String token, java.util.Map<String, Object> requestBody) {
+        try {
+            String baseUrl = properties.getBindBaseUrl();
+            if (baseUrl == null || baseUrl.isEmpty()) {
+                throw new RuntimeException("bindBaseUrl配置为空");
+            }
+            if (baseUrl.endsWith("/")) {
+                baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+            }
+            String url = baseUrl + "/api/agents";
+
+            String requestBodyJson = objectMapper.writeValueAsString(requestBody);
+            log.info("推送智能体到第三方: url={}, name={}", url, requestBody.get("name"));
+
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofMillis(properties.getTimeoutMs()))
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .POST(HttpRequest.BodyPublishers.ofString(requestBodyJson, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                String errorMsg = parseThirdPartyErrorMessage(response.body());
+                log.error("推送智能体失败: url={}, status={}, message={}", url, response.statusCode(), errorMsg);
+                throw new RuntimeException(errorMsg);
+            }
+
+            log.info("推送智能体成功: name={}", requestBody.get("name"));
+        } catch (Exception e) {
+            log.error("推送智能体异常: {}", e.getMessage(), e);
+            throw new RuntimeException("推送智能体异常: " + e.getMessage(), e);
         }
     }
 

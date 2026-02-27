@@ -23,6 +23,13 @@
         LIMIT 1
     </select>
 
+    <select id="selectAllWithDeviceAndVoice" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_agent_voice_device
+        WHERE device_id IS NOT NULL AND device_id != ''
+          AND voice_id IS NOT NULL AND voice_id != ''
+    </select>
+
     <insert id="insert" parameterType="com.llm.nlp.entity.integrity.CsAgentVoiceDevice" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO cs_agent_voice_device (agent_id, device_id, device_name, voice_id, voice_name, create_time)
         VALUES (#{agentId}, #{deviceId}, #{deviceName}, #{voiceId}, #{voiceName}, NOW())
@@ -40,6 +47,13 @@
     <delete id="deleteByAgentId">
         DELETE FROM cs_agent_voice_device WHERE agent_id = #{agentId}
     </delete>
+
+    <select id="selectByDeviceId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_agent_voice_device
+        WHERE device_id = #{deviceId}
+        LIMIT 1
+    </select>
 
     <select id="countByDeviceId" resultType="java.lang.Integer">
         SELECT COUNT(1) FROM cs_agent_voice_device

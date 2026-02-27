@@ -375,6 +375,14 @@ public class AgentServiceImpl implements AgentService {
             return null;
         }
 
+        // 一个设备只能绑定一个智能体：若设备已被其他智能体绑定则拒绝
+        if (d != null) {
+            CsAgentVoiceDevice deviceBinding = csAgentVoiceDeviceMapper.selectByDeviceId(d);
+            if (deviceBinding != null && !deviceBinding.getAgentId().equals(agentId)) {
+                return "该设备已被其他智能体绑定，一个设备只能绑定一个智能体";
+            }
+        }
+
         CsAgentVoiceDevice existing = csAgentVoiceDeviceMapper.selectByAgentId(agentId);
         if (existing != null) {
             existing.setDeviceId(d);

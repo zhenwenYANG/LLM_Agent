@@ -104,5 +104,19 @@ public interface VoiceAssistantService {
      * @param request 新增请求
      */
     void addLlmModel(String token, VoiceAssistantModelAddRequest request);
+
+    /**
+     * 获取第三方平台智能体列表（GET /api/agents），用于判断是否已存在同名智能体
+     * @param token 认证token
+     * @return 第三方已有智能体名称集合
+     */
+    java.util.Set<String> getAgentNamesFromThirdParty(String token);
+
+    /**
+     * 推送智能体到第三方平台（POST /api/agents）
+     * @param token 认证token
+     * @param requestBody 智能体请求体
+     */
+    void pushAgent(String token, java.util.Map<String, Object> requestBody);
 }
 
