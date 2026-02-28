@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @RestController
@@ -178,37 +179,66 @@ public class AgentController {
     }
 
     /**
-     * 根据智能体ID查询绑定的语音设备和音色
+     * 根据智能体ID查询绑定的语音设备和音色列表
      */
     @GetMapping("/{agentId}/voice-device")
-    public ApiResult<CsAgentVoiceDevice> getAgentVoiceDevice(@PathVariable Long agentId) {
-        CsAgentVoiceDevice binding = agentService.getAgentVoiceDevice(agentId);
-        return ApiResult.success(binding);
+    public ApiResult<List<CsAgentVoiceDevice>> getAgentVoiceDevices(@PathVariable Long agentId) {
+        List<CsAgentVoiceDevice> list = agentService.getAgentVoiceDevices(agentId);
+        return ApiResult.success(list);
     }
 
     /**
-     * 智能体绑定/解绑语音设备和音色
-     * body 参数： { "agentId":1, "deviceId":"xxx", "deviceName":"设备名称", "voiceId":"yyy", "voiceName":"音色名称" }
-     * deviceId、voiceId 可单独或同时传递；二者都为空/null 时表示解绑
+     * 智能体绑定/解绑语音设备和音色（deviceId 支持数组）
+     * body 参数： { "agentId":1, "deviceId":["xxx","yyy"] 或 "xxx", "deviceName":["设备1","设备2"] 或 "设备名", "voiceId":"yyy", "voiceName":"音色名称" }
+     * 绑定：deviceId 数组 + voiceId；解绑指定设备：deviceId 数组、voiceId 为空；解绑全部：deviceId、voiceId 都为空
      */
     @PostMapping("/voice-device")
-    public ApiResult<Boolean> bindAgentVoiceDevice(@RequestBody Map<String, Object> body) {
+    public ApiResult<Boolean> bindAgentVoiceDevices(@RequestBody Map<String, Object> body) {
         Number agentIdNum = (Number) body.get("agentId");
         if (agentIdNum == null) {
             return ApiResult.error("智能体ID不能为空");
         }
         Long agentId = agentIdNum.longValue();
-        String deviceId = body.get("deviceId") != null ? body.get("deviceId").toString() : null;
-        String deviceName = body.get("deviceName") != null ? body.get("deviceName").toString() : null;
+        List<String> deviceIds = parseDeviceIdsFromBody(body.get("deviceId"));
+        List<String> deviceNames = parseDeviceNamesFromBody(body.get("deviceName"));
         String voiceId = body.get("voiceId") != null ? body.get("voiceId").toString() : null;
         String voiceName = body.get("voiceName") != null ? body.get("voiceName").toString() : null;
 
-        String errorMsg = agentService.bindAgentVoiceDevice(agentId, deviceId, deviceName, voiceId, voiceName);
+        String errorMsg = agentService.bindAgentVoiceDevices(agentId, deviceIds, deviceNames, voiceId, voiceName);
         if (errorMsg != null) {
             return ApiResult.error(errorMsg);
         }
-        boolean unbind = (deviceId == null || deviceId.isBlank()) && (voiceId == null || voiceId.isBlank());
-        return ApiResult.success(true, unbind ? "解绑成功" : "绑定成功");
+        boolean unbindAll = deviceIds.isEmpty() && (voiceId == null || voiceId.isBlank());
+        boolean unbindSome = !deviceIds.isEmpty() && (voiceId == null || voiceId.isBlank());
+        String msg = unbindAll ? "解绑全部成功" : (unbindSome ? "解绑设备成功" : "绑定成功");
+        return ApiResult.success(true, msg);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> parseDeviceIdsFromBody(Object val) {
+        if (val == null) return List.of();
+        if (val instanceof List<?> list) {
+            return list.stream()
+                    .filter(Objects::nonNull)
+                    .map(o -> o.toString().trim())
+                    .filter(s -> !s.isBlank())
+                    .toList();
+        }
+        String s = val.toString().trim();
+        return s.isBlank() ? List.of() : List.of(s);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> parseDeviceNamesFromBody(Object val) {
+        if (val == null) return List.of();
+        if (val instanceof List<?> list) {
+            return list.stream()
+                    .filter(Objects::nonNull)
+                    .map(o -> o.toString().trim())
+                    .toList();
+        }
+        String s = val.toString().trim();
+        return s.isBlank() ? List.of() : List.of(s);
     }
 
     /**

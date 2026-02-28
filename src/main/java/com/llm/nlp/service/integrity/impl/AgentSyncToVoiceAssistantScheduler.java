@@ -70,15 +70,21 @@ public class AgentSyncToVoiceAssistantScheduler {
             }
             String token = loginResponse.getData().getToken();
 
-            // 获取第三方已有智能体名称，避免重复推送
-            Set<String> existingNames = voiceAssistantService.getAgentNamesFromThirdParty(token);
+            // 按 agent_id 分组，一个智能体可能绑定多个设备
+            Map<Long, List<CsAgentVoiceDevice>> agentBindingsMap = new LinkedHashMap<>();
+            for (CsAgentVoiceDevice b : bindings) {
+                agentBindingsMap.computeIfAbsent(b.getAgentId(), k -> new ArrayList<>()).add(b);
+            }
 
+            Set<String> existingNames = voiceAssistantService.getAgentNamesFromThirdParty(token);
             int successCount = 0;
-            for (CsAgentVoiceDevice binding : bindings) {
+            for (Map.Entry<Long, List<CsAgentVoiceDevice>> entry : agentBindingsMap.entrySet()) {
                 try {
-                    CsAgent agent = csAgentMapper.selectById(binding.getAgentId());
+                    Long agentId = entry.getKey();
+                    List<CsAgentVoiceDevice> agentBindings = entry.getValue();
+                    CsAgent agent = csAgentMapper.selectById(agentId);
                     if (agent == null) {
-                        log.warn("智能体不存在，跳过: agentId={}", binding.getAgentId());
+                        log.warn("智能体不存在，跳过: agentId={}", agentId);
                         continue;
                     }
 
@@ -88,13 +94,12 @@ public class AgentSyncToVoiceAssistantScheduler {
                         continue;
                     }
 
-                    Map<String, Object> requestBody = buildAgentRequestBody(agent, binding);
+                    Map<String, Object> requestBody = buildAgentRequestBody(agent, agentBindings);
                     voiceAssistantService.pushAgent(token, requestBody);
-                    existingNames.add(agentName); // 本次推送成功后加入集合，避免同轮重复
+                    existingNames.add(agentName);
                     successCount++;
                 } catch (Exception e) {
-                    log.error("推送智能体到第三方失败: agentId={}, name={}", binding.getAgentId(), 
-                            agentNameSafe(binding.getAgentId()), e);
+                    log.error("推送智能体到第三方失败: agentId={}", entry.getKey(), e);
                 }
             }
 
@@ -106,7 +111,7 @@ public class AgentSyncToVoiceAssistantScheduler {
         }
     }
 
-    private Map<String, Object> buildAgentRequestBody(CsAgent agent, CsAgentVoiceDevice binding) {
+    private Map<String, Object> buildAgentRequestBody(CsAgent agent, List<CsAgentVoiceDevice> bindings) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("name", agent.getName() != null ? agent.getName() : "未命名智能体");
         body.put("description", agent.getDescription() != null ? agent.getDescription() : "");
@@ -117,9 +122,10 @@ public class AgentSyncToVoiceAssistantScheduler {
         body.put("max_tokens", 3500);
         body.put("top_p", 1);
 
-        // configuration.voice
+        // configuration.voice（取第一个的 voice_id）
+        CsAgentVoiceDevice first = bindings.get(0);
         Map<String, Object> voice = new LinkedHashMap<>();
-        voice.put("voice_id", binding.getVoiceId());
+        voice.put("voice_id", first.getVoiceId());
         Map<String, Object> configuration = new LinkedHashMap<>();
         configuration.put("voice", voice);
 
@@ -130,17 +136,20 @@ public class AgentSyncToVoiceAssistantScheduler {
         configuration.put("llm", llm);
         body.put("configuration", configuration);
 
-        // device_bindings
+        // device_bindings（多设备）
         List<Map<String, Object>> deviceBindings = new ArrayList<>();
-        Map<String, Object> bindingItem = new LinkedHashMap<>();
-        bindingItem.put("device_id", binding.getDeviceId());
-        bindingItem.put("is_primary", true);
-        bindingItem.put("binding_name", "主设备");
-        bindingItem.put("client_id", "");
-        deviceBindings.add(bindingItem);
+        for (int i = 0; i < bindings.size(); i++) {
+            CsAgentVoiceDevice b = bindings.get(i);
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("device_id", b.getDeviceId());
+            item.put("is_primary", i == 0);
+            item.put("binding_name", b.getDeviceName() != null ? b.getDeviceName() : "设备" + (i + 1));
+            item.put("client_id", "");
+            deviceBindings.add(item);
+        }
         body.put("device_bindings", deviceBindings);
 
-        body.put("device_id", binding.getDeviceId());
+        body.put("device_id", first.getDeviceId());
         body.put("client_id", "");
 
         Map<String, Object> externalMcpConfig = new LinkedHashMap<>();

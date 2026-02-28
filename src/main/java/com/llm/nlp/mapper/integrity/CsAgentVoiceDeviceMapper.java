@@ -10,9 +10,24 @@ import java.util.List;
 public interface CsAgentVoiceDeviceMapper {
 
     /**
-     * 根据智能体ID查询绑定记录
+     * 根据智能体ID查询绑定记录（单条）
      */
     CsAgentVoiceDevice selectByAgentId(@Param("agentId") Long agentId);
+
+    /**
+     * 根据智能体ID查询全部绑定记录
+     */
+    List<CsAgentVoiceDevice> selectListByAgentId(@Param("agentId") Long agentId);
+
+    /**
+     * 根据智能体ID+设备ID查询绑定记录
+     */
+    CsAgentVoiceDevice selectByAgentIdAndDeviceId(@Param("agentId") Long agentId, @Param("deviceId") String deviceId);
+
+    /**
+     * 根据智能体ID+设备ID删除单条绑定
+     */
+    int deleteByAgentIdAndDeviceId(@Param("agentId") Long agentId, @Param("deviceId") String deviceId);
 
     /**
      * 查询同时绑定了设备和音色的记录（device_id、voice_id 均非空）

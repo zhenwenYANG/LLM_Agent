@@ -23,6 +23,24 @@
         LIMIT 1
     </select>
 
+    <select id="selectListByAgentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_agent_voice_device
+        WHERE agent_id = #{agentId}
+    </select>
+
+    <select id="selectByAgentIdAndDeviceId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM cs_agent_voice_device
+        WHERE agent_id = #{agentId} AND device_id = #{deviceId}
+        LIMIT 1
+    </select>
+
+    <delete id="deleteByAgentIdAndDeviceId">
+        DELETE FROM cs_agent_voice_device
+        WHERE agent_id = #{agentId} AND device_id = #{deviceId}
+    </delete>
+
     <select id="selectAllWithDeviceAndVoice" resultMap="BaseResultMap">
         SELECT <include refid="Base_Column_List"/>
         FROM cs_agent_voice_device
@@ -37,11 +55,10 @@
 
     <update id="update" parameterType="com.llm.nlp.entity.integrity.CsAgentVoiceDevice">
         UPDATE cs_agent_voice_device
-        SET device_id = #{deviceId},
-            device_name = #{deviceName},
+        SET device_name = #{deviceName},
             voice_id = #{voiceId},
             voice_name = #{voiceName}
-        WHERE agent_id = #{agentId}
+        WHERE id = #{id}
     </update>
 
     <delete id="deleteByAgentId">

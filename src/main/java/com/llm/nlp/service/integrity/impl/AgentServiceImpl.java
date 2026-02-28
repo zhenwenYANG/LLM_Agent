@@ -356,7 +356,7 @@ public class AgentServiceImpl implements AgentService {
 
     @Override
     @Transactional
-    public String bindAgentVoiceDevice(Long agentId, String deviceId, String deviceName, String voiceId, String voiceName) {
+    public String bindAgentVoiceDevices(Long agentId, List<String> deviceIds, List<String> deviceNames, String voiceId, String voiceName) {
         if (agentId == null) {
             return "智能体ID不能为空";
         }
@@ -364,50 +364,87 @@ public class AgentServiceImpl implements AgentService {
             return "智能体不存在";
         }
 
-        String d = (deviceId != null && !deviceId.isBlank()) ? deviceId.trim() : null;
-        String dn = (deviceName != null && !deviceName.isBlank()) ? deviceName.trim() : null;
+        List<String> ids = parseDeviceIds(deviceIds);
         String v = (voiceId != null && !voiceId.isBlank()) ? voiceId.trim() : null;
         String vn = (voiceName != null && !voiceName.isBlank()) ? voiceName.trim() : null;
 
-        // 设备和音色同时为空 -> 解绑
-        if (d == null && v == null) {
+        // deviceIds 为空且 voiceId 为空 -> 解绑全部
+        if (ids.isEmpty() && v == null) {
             csAgentVoiceDeviceMapper.deleteByAgentId(agentId);
             return null;
         }
 
-        // 一个设备只能绑定一个智能体：若设备已被其他智能体绑定则拒绝
-        if (d != null) {
-            CsAgentVoiceDevice deviceBinding = csAgentVoiceDeviceMapper.selectByDeviceId(d);
-            if (deviceBinding != null && !deviceBinding.getAgentId().equals(agentId)) {
-                return "该设备已被其他智能体绑定，一个设备只能绑定一个智能体";
+        // deviceIds 有值但 voiceId 为空 -> 仅解绑这些设备
+        if (!ids.isEmpty() && v == null) {
+            for (String d : ids) {
+                csAgentVoiceDeviceMapper.deleteByAgentIdAndDeviceId(agentId, d);
             }
+            return null;
         }
 
-        CsAgentVoiceDevice existing = csAgentVoiceDeviceMapper.selectByAgentId(agentId);
-        if (existing != null) {
-            existing.setDeviceId(d);
-            existing.setDeviceName(dn);
-            existing.setVoiceId(v);
-            existing.setVoiceName(vn);
-            int rows = csAgentVoiceDeviceMapper.update(existing);
-            return rows > 0 ? null : "更新失败";
-        } else {
-            CsAgentVoiceDevice entity = new CsAgentVoiceDevice();
-            entity.setAgentId(agentId);
-            entity.setDeviceId(d);
-            entity.setDeviceName(dn);
-            entity.setVoiceId(v);
-            entity.setVoiceName(vn);
-            int rows = csAgentVoiceDeviceMapper.insert(entity);
-            return rows > 0 ? null : "绑定失败";
+        // 绑定/更新设备（ids 有值且 v 有值）
+        List<String> names = parseDeviceNames(deviceNames, ids.size());
+        for (int i = 0; i < ids.size(); i++) {
+            String d = ids.get(i);
+            String dn = i < names.size() ? names.get(i) : null;
+
+            CsAgentVoiceDevice deviceBinding = csAgentVoiceDeviceMapper.selectByDeviceId(d);
+            if (deviceBinding != null && !deviceBinding.getAgentId().equals(agentId)) {
+                return "设备 " + d + " 已被其他智能体绑定";
+            }
+
+            CsAgentVoiceDevice existing = csAgentVoiceDeviceMapper.selectByAgentIdAndDeviceId(agentId, d);
+            if (existing != null) {
+                existing.setDeviceName(dn);
+                existing.setVoiceId(v);
+                existing.setVoiceName(vn);
+                csAgentVoiceDeviceMapper.update(existing);
+            } else {
+                CsAgentVoiceDevice entity = new CsAgentVoiceDevice();
+                entity.setAgentId(agentId);
+                entity.setDeviceId(d);
+                entity.setDeviceName(dn);
+                entity.setVoiceId(v);
+                entity.setVoiceName(vn);
+                csAgentVoiceDeviceMapper.insert(entity);
+            }
         }
+        return null;
+    }
+
+    private List<String> parseDeviceIds(Object deviceIds) {
+        if (deviceIds == null) {
+            return List.of();
+        }
+        if (deviceIds instanceof List<?> list) {
+            return list.stream()
+                    .filter(Objects::nonNull)
+                    .map(o -> o.toString().trim())
+                    .filter(s -> !s.isBlank())
+                    .distinct()
+                    .toList();
+        }
+        String s = deviceIds.toString().trim();
+        return s.isBlank() ? List.of() : List.of(s);
+    }
+
+    private List<String> parseDeviceNames(List<String> deviceNames, int size) {
+        if (deviceNames == null || deviceNames.isEmpty()) {
+            return List.of();
+        }
+        return deviceNames.stream()
+                .filter(Objects::nonNull)
+                .map(s -> s.trim())
+                .limit(size)
+                .toList();
     }
 
     @Override
-    public CsAgentVoiceDevice getAgentVoiceDevice(Long agentId) {
+    public List<CsAgentVoiceDevice> getAgentVoiceDevices(Long agentId) {
         if (agentId == null) {
-            return null;
+            return List.of();
         }
-        return csAgentVoiceDeviceMapper.selectByAgentId(agentId);
+        List<CsAgentVoiceDevice> list = csAgentVoiceDeviceMapper.selectListByAgentId(agentId);
+        return list != null ? list : List.of();
     }
 } 

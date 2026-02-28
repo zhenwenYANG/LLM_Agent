@@ -70,21 +70,20 @@ public interface AgentService {
     String bindAgentToTemplates(Long agentId, List<Long> templateIds, Integer createdBy);
 
     /**
-     * 智能体绑定/解绑语音设备和音色
-     * deviceId和voiceId同时为空时表示解绑
+     * 智能体绑定/解绑语音设备和音色（支持多设备）
      * @param agentId 智能体ID
-     * @param deviceId 设备ID，可为null或空
-     * @param deviceName 设备名称，可为null或空
+     * @param deviceIds 设备ID列表，可为null或空
+     * @param deviceNames 设备名称列表（与deviceIds按索引对应），可为null或空
      * @param voiceId 音色ID，可为null或空
      * @param voiceName 音色名称，可为null或空
      * @return 错误信息，为null表示成功
      */
-    String bindAgentVoiceDevice(Long agentId, String deviceId, String deviceName, String voiceId, String voiceName);
+    String bindAgentVoiceDevices(Long agentId, List<String> deviceIds, List<String> deviceNames, String voiceId, String voiceName);
 
     /**
-     * 根据智能体ID查询绑定的语音设备和音色
+     * 根据智能体ID查询绑定的语音设备和音色列表
      * @param agentId 智能体ID
-     * @return 绑定信息，未绑定时为null
+     * @return 绑定列表，未绑定时为空列表
      */
-    CsAgentVoiceDevice getAgentVoiceDevice(Long agentId);
+    List<CsAgentVoiceDevice> getAgentVoiceDevices(Long agentId);
 }
